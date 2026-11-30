@@ -167,6 +167,16 @@ class SettingsActivity : Activity() {
             }
         }
 
+        section("ABOUT")
+        cardGroup {
+            navRow(
+                this,
+                "Remora v${com.remora.tv.BuildConfig.VERSION_NAME}",
+                "Local network only · No ads · No tracking",
+                null
+            ) {}
+        }
+
         setContentView(ScrollView(this).apply { setBackgroundColor(p.bg); addView(root) })
     }
 

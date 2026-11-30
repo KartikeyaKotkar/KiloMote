@@ -88,6 +88,7 @@ class SetupActivity : Activity() {
         scan()
     }
 
+    @Suppress("DEPRECATION")
     override fun onBackPressed() {
         if (addingExtra) TvStore.cancelAdd(prefs)
         super.onBackPressed()
