@@ -15,6 +15,7 @@ import java.security.cert.X509Certificate
 import java.util.Base64
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledFuture
+import java.util.concurrent.ThreadLocalRandom
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.net.SocketFactory
@@ -65,6 +66,7 @@ class MiniWebSocket(
 
             val raw = socketFactory.createSocket()
             raw.tcpNoDelay = true
+            runCatching { raw.trafficClass = 0x10 } // IPTOS_LOWDELAY for Wi-Fi WMM
             raw.soTimeout = connectTimeoutMs
             raw.connect(InetSocketAddress(host, port), connectTimeoutMs)
 
@@ -225,7 +227,7 @@ class MiniWebSocket(
 
     private fun writeFrame(opcode: Int, payload: ByteArray) {
         val os = out ?: throw IOException("Not connected")
-        val frame = encodeClientFrame(opcode, payload, rng)
+        val frame = encodeClientFrame(opcode, payload, ThreadLocalRandom.current())
         synchronized(writeLock) {
             os.write(frame)
             os.flush()
@@ -252,7 +254,7 @@ class MiniWebSocket(
             return Base64.getEncoder().encodeToString(sha1)
         }
 
-        fun encodeClientFrame(opcode: Int, payload: ByteArray, rng: SecureRandom = SecureRandom()): ByteArray {
+        fun encodeClientFrame(opcode: Int, payload: ByteArray, rng: java.util.Random = ThreadLocalRandom.current()): ByteArray {
             val len = payload.size
             val headerLen = when {
                 len <= 125 -> 2

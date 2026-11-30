@@ -54,6 +54,10 @@ class MainActivity : Activity() {
     private val keyExecutor = ThreadPoolExecutor(
         1, 1, 10L, TimeUnit.SECONDS, LinkedBlockingQueue()
     ) { r -> Thread(r, "remora-key").apply { isDaemon = true } }.apply { allowCoreThreadTimeOut(true) }
+    private val pointerExecutor = ThreadPoolExecutor(
+        1, 1, 10L, TimeUnit.SECONDS, LinkedBlockingQueue(16),
+        ThreadPoolExecutor.DiscardOldestPolicy()
+    )
 
     private var stopWatching: (() -> Unit)? = null
     private var stopWatchingFg: (() -> Unit)? = null
@@ -428,9 +432,15 @@ class MainActivity : Activity() {
                     MotionEvent.ACTION_DOWN -> { lx = ev.x; ly = ev.y; mv = false }
                     MotionEvent.ACTION_MOVE -> {
                         val dx = (ev.x - lx).toInt(); val dy = (ev.y - ly).toInt()
-                        if (abs(dx) > 3 || abs(dy) > 3) { mv = true; lx = ev.x; ly = ev.y; Thread { client.pointerMove(dx, dy) }.start() }
+                        if (abs(dx) > 3 || abs(dy) > 3) {
+                            mv = true; lx = ev.x; ly = ev.y
+                            pointerExecutor.execute { client.pointerMove(dx, dy) }
+                        }
                     }
-                    MotionEvent.ACTION_UP -> if (!mv) { RemoraTheme.haptic(v); Thread { client.pointerClick() }.start() }
+                    MotionEvent.ACTION_UP -> if (!mv) {
+                        RemoraTheme.haptic(v)
+                        pointerExecutor.execute { client.pointerClick() }
+                    }
                 }
                 true
             }
@@ -613,6 +623,7 @@ class MainActivity : Activity() {
         val p = RemoraTheme.palette(this)
         Thread {
             val presence = client.probePresence(2000)
+            if (presence is WebOsClient.Presence.On) client.warmPointerSession()
             val state = if (presence is WebOsClient.Presence.On) client.getTvState() else null
             uiHandler.post {
                 if (isFinishing) return@post
