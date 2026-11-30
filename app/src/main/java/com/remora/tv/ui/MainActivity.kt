@@ -252,12 +252,12 @@ class MainActivity : Activity() {
         }
         addGaps(
             heroStrip, dp(this, 4),
-            iconLabelPill(R.drawable.ic_power, "Power", p.danger, Color.WHITE, p, 1.1f, segmentedShape(p.danger, 24f, 8f)) { onPowerTap() },
-            iconLabelPill(R.drawable.ic_screen_off, "Screen", p.surface, p.ink, p, 1f, segmentedShape(p.surface, 8f, 8f)) {
+            iconLabelPill(R.drawable.ic_power, "Power", Color.WHITE, 1.1f, segmentedShape(p.danger, 24f, 8f)) { onPowerTap() },
+            iconLabelPill(R.drawable.ic_screen_off, "Screen", p.ink, 1f, segmentedShape(p.surface, 8f, 8f)) {
                 Thread { if (screenOff) client.turnOnScreen() else client.turnOffScreen(); screenOff = !screenOff }.start()
             },
-            iconLabelPill(R.drawable.ic_input, "Input", p.surface, p.ink, p, 1f, segmentedShape(p.surface, 8f, 8f)) { showInputPicker() },
-            iconLabelPill(R.drawable.ic_mute, "Mute", p.surface, p.ink, p, 1f, segmentedShape(p.surface, 8f, 24f)) { sendKey("MUTE") }
+            iconLabelPill(R.drawable.ic_input, "Input", p.ink, 1f, segmentedShape(p.surface, 8f, 8f)) { showInputPicker() },
+            iconLabelPill(R.drawable.ic_mute, "Mute", p.ink, 1f, segmentedShape(p.surface, 8f, 24f)) { sendKey("MUTE") }
         )
         mainCol.addView(heroStrip)
 
@@ -268,7 +268,7 @@ class MainActivity : Activity() {
                 bottomMargin = dp(this@MainActivity, 8)
             }
         }
-        padNavPill = iconLabelPill(R.drawable.ic_touchpad, "Pad", p.surfaceHigh, p.ink, p, 1f, segmentedShape(p.surfaceHigh, 8f, 8f)) {
+        padNavPill = iconLabelPill(R.drawable.ic_touchpad, "Pad", p.ink, 1f, segmentedShape(p.surfaceHigh, 8f, 8f)) {
             padMode = !padMode; numpadOpen = false; syncCenterStage(p)
         }
         padNavIcon = padNavPill.getChildAt(0) as ImageView
@@ -276,10 +276,10 @@ class MainActivity : Activity() {
 
         addGaps(
             navDock, dp(this, 4),
-            iconLabelPill(R.drawable.ic_back, "Back", p.surfaceHigh, p.ink, p, 1f, segmentedShape(p.surfaceHigh, 24f, 8f)) { sendKey("BACK") },
-            iconLabelPill(R.drawable.ic_home, "Home", p.surfaceHigh, p.ink, p, 1f, segmentedShape(p.surfaceHigh, 8f, 8f)) { sendKey("HOME") },
+            iconLabelPill(R.drawable.ic_back, "Back", p.ink, 1f, segmentedShape(p.surfaceHigh, 24f, 8f)) { sendKey("BACK") },
+            iconLabelPill(R.drawable.ic_home, "Home", p.ink, 1f, segmentedShape(p.surfaceHigh, 8f, 8f)) { sendKey("HOME") },
             padNavPill,
-            iconLabelPill(R.drawable.ic_keyboard, "Type", p.surfaceHigh, p.ink, p, 1f, segmentedShape(p.surfaceHigh, 8f, 24f)) { showKeyboardDialog() }
+            iconLabelPill(R.drawable.ic_keyboard, "Type", p.ink, 1f, segmentedShape(p.surfaceHigh, 8f, 24f)) { showKeyboardDialog() }
         )
         mainCol.addView(navDock)
         syncCenterStage(p)
@@ -311,7 +311,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             addView(toolRow(
                 "123" to { numpadOpen = !numpadOpen; syncCenterStage(p) },
-                "Menu" to { sendKey("MENU") },
+                "TV Settings" to { sendKey("MENU") },
                 "Media" to { toggleBottomMode(1) },
                 "Colors" to { toggleBottomMode(2) }
             ).apply { (layoutParams as LinearLayout.LayoutParams).bottomMargin = dp(this@MainActivity, 6) })
@@ -550,7 +550,7 @@ class MainActivity : Activity() {
         else -> p.surfaceHigh to p.ink
     }
 
-    private fun iconLabelPill(iconRes: Int, label: String, bg: Int, fg: Int, p: Palette, weight: Float, bgDrawable: Drawable, onTap: () -> Unit): LinearLayout =
+    private fun iconLabelPill(iconRes: Int, label: String, fg: Int, weight: Float, bgDrawable: Drawable, onTap: () -> Unit): LinearLayout =
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
             background = bgDrawable
@@ -692,17 +692,59 @@ class MainActivity : Activity() {
     }
 
     private fun showPicturePicker() {
-        val modes = arrayOf("vivid", "standard", "eco", "cinema", "sports", "game", "filmmaker")
-        AlertDialog.Builder(this).setTitle("Picture Mode").setItems(modes) { _, i ->
-            Thread { client.setPictureMode(modes[i]) }.start()
-        }.show()
+        val modes = listOf(
+            "vivid" to "Vivid",
+            "normal" to "Standard",
+            "eco" to "APS / Eco",
+            "cinema" to "Cinema",
+            "sports" to "Sports",
+            "game" to "Game Optimizer",
+            "filmMaker" to "Filmmaker Mode",
+            "expert1" to "ISF Expert (Bright)",
+            "expert2" to "ISF Expert (Dark)"
+        )
+        Thread {
+            val current = client.getPictureMode()
+            runOnUiThread {
+                val labels = modes.map { (id, name) -> if (id.equals(current, true)) "✓ $name" else name }.toTypedArray()
+                AlertDialog.Builder(this).setTitle("Picture Mode").setItems(labels) { _, i ->
+                    val chosen = modes[i]
+                    Thread {
+                        val res = client.setPictureMode(chosen.first)
+                        if (res is WebOsClient.Result.Error) {
+                            runOnUiThread { Toast.makeText(this, res.message, Toast.LENGTH_SHORT).show() }
+                        }
+                    }.start()
+                }.show()
+            }
+        }.start()
     }
 
     private fun showSoundPicker() {
-        val modes = arrayOf("aiSoundPlus", "standard", "cinema", "clearVoice", "sports", "music", "game")
-        AlertDialog.Builder(this).setTitle("Sound Mode").setItems(modes) { _, i ->
-            Thread { client.setSoundMode(modes[i]) }.start()
-        }.show()
+        val modes = listOf(
+            "aiSoundPlus" to "AI Sound Pro",
+            "standard" to "Standard",
+            "cinema" to "Cinema",
+            "clearVoice" to "Clear Voice",
+            "sports" to "Sports",
+            "music" to "Music",
+            "game" to "Game Optimizer"
+        )
+        Thread {
+            val current = client.getSoundMode()
+            runOnUiThread {
+                val labels = modes.map { (id, name) -> if (id.equals(current, true)) "✓ $name" else name }.toTypedArray()
+                AlertDialog.Builder(this).setTitle("Sound Mode").setItems(labels) { _, i ->
+                    val chosen = modes[i]
+                    Thread {
+                        val res = client.setSoundMode(chosen.first)
+                        if (res is WebOsClient.Result.Error) {
+                            runOnUiThread { Toast.makeText(this, res.message, Toast.LENGTH_SHORT).show() }
+                        }
+                    }.start()
+                }.show()
+            }
+        }.start()
     }
 
     private fun showAudioOutputPicker() {
