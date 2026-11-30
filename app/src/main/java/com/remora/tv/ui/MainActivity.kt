@@ -25,6 +25,7 @@ import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -74,7 +75,10 @@ class MainActivity : Activity() {
     private lateinit var dpadCircle: View
     private lateinit var padCircle: View
     private lateinit var numpadPanel: View
-    private lateinit var bottomToolsRow: View
+    private lateinit var padNavIcon: ImageView
+    private lateinit var padNavLabel: TextView
+    private lateinit var padNavPill: LinearLayout
+    private lateinit var bottomToolsScroll: View
     private lateinit var bottomMediaRow: View
     private lateinit var bottomColorRow: View
 
@@ -129,12 +133,9 @@ class MainActivity : Activity() {
     override fun onPause() {
         super.onPause()
         holds.clear()
-        stopWatching?.invoke()
-        stopWatching = null
-        stopWatchingFg?.invoke()
-        stopWatchingFg = null
-        stopWatchingVol?.invoke()
-        stopWatchingVol = null
+        stopWatching?.invoke(); stopWatching = null
+        stopWatchingFg?.invoke(); stopWatchingFg = null
+        stopWatchingVol?.invoke(); stopWatchingVol = null
     }
 
     private fun buildUi() {
@@ -144,19 +145,19 @@ class MainActivity : Activity() {
         val mainCol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(p.bg)
-            setPadding(dp(this@MainActivity, 16), dp(this@MainActivity, 10), dp(this@MainActivity, 16), dp(this@MainActivity, 12))
+            setPadding(dp(this@MainActivity, 16), dp(this@MainActivity, 10), dp(this@MainActivity, 16), dp(this@MainActivity, 14))
         }
 
-        // ── 1. Top Header: TV Pill + Settings ────────────────────────────────
+        // ── 1. Top Header: TV Status Pill + Settings ─────────────────────────
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 44))
         }
         val tvChip = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            background = RemoraTheme.rippleSurface(p.surface, dpf(this@MainActivity, 20f), p.border)
-            setPadding(dp(this@MainActivity, 12), 0, dp(this@MainActivity, 14), 0)
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(this@MainActivity, 38))
+            background = RemoraTheme.rippleSurface(p.surface, dpf(this@MainActivity, 22f), p.border)
+            setPadding(dp(this@MainActivity, 14), 0, dp(this@MainActivity, 16), 0)
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(this@MainActivity, 40))
             enableExpressivePress()
             setOnClickListener { RemoraTheme.haptic(it); showTvSwitcher() }
         }
@@ -175,10 +176,10 @@ class MainActivity : Activity() {
         tvChip.addView(tvTitleText)
         val gearBtn = ImageView(this).apply {
             setImageResource(R.drawable.ic_settings); imageTintList = ColorStateList.valueOf(p.ink)
-            val pad = dp(this@MainActivity, 9)
+            val pad = dp(this@MainActivity, 10)
             setPadding(pad, pad, pad, pad)
-            background = RemoraTheme.rippleSurface(p.surface, dpf(this@MainActivity, 19f), p.border)
-            layoutParams = LinearLayout.LayoutParams(dp(this@MainActivity, 38), dp(this@MainActivity, 38))
+            background = RemoraTheme.circleSurface(p.surface, p.border)
+            layoutParams = LinearLayout.LayoutParams(dp(this@MainActivity, 40), dp(this@MainActivity, 40))
             enableExpressivePress()
             setOnClickListener { RemoraTheme.haptic(it); startActivity(Intent(this@MainActivity, SettingsActivity::class.java)) }
         }
@@ -187,22 +188,22 @@ class MainActivity : Activity() {
         topBar.addView(gearBtn)
         mainCol.addView(topBar)
 
-        // ── 2. Hero Action Strip (normal compact height) ─────────────────────
+        // ── 2. M3 Expressive Connected Hero Strip ────────────────────────────
         val heroStrip = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 50)).apply {
-                topMargin = dp(this@MainActivity, 10)
-                bottomMargin = dp(this@MainActivity, 8)
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 54)).apply {
+                topMargin = dp(this@MainActivity, 12)
+                bottomMargin = dp(this@MainActivity, 10)
             }
         }
         addGaps(
-            heroStrip, dp(this, 8),
-            iconLabelPill(R.drawable.ic_power, "Power", p.danger, Color.WHITE, p, 1.1f) { onPowerTap() },
-            iconLabelPill(R.drawable.ic_screen_off, "Screen", p.surface, p.ink, p, 1f) {
+            heroStrip, dp(this, 4),
+            iconLabelPill(R.drawable.ic_power, "Power", p.danger, Color.WHITE, p, 1.1f, segmentedShape(p.danger, 24f, 8f)) { onPowerTap() },
+            iconLabelPill(R.drawable.ic_screen_off, "Screen", p.surface, p.ink, p, 1f, segmentedShape(p.surface, 8f, 8f)) {
                 Thread { if (screenOff) client.turnOnScreen() else client.turnOffScreen(); screenOff = !screenOff }.start()
             },
-            iconLabelPill(R.drawable.ic_input, "Input", p.surface, p.ink, p, 1f) { showInputPicker() },
-            iconLabelPill(R.drawable.ic_mute, "Mute", p.surface, p.ink, p, 1f) { sendKey("MUTE") }
+            iconLabelPill(R.drawable.ic_input, "Input", p.surface, p.ink, p, 1f, segmentedShape(p.surface, 8f, 8f)) { showInputPicker() },
+            iconLabelPill(R.drawable.ic_mute, "Mute", p.surface, p.ink, p, 1f, segmentedShape(p.surface, 8f, 24f)) { sendKey("MUTE") }
         )
         mainCol.addView(heroStrip)
 
@@ -211,47 +212,47 @@ class MainActivity : Activity() {
         shortcuts.chunked(4).forEach { rowApps ->
             val appRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 38)).apply {
-                    bottomMargin = dp(this@MainActivity, 8)
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 40)).apply {
+                    bottomMargin = dp(this@MainActivity, 10)
                 }
             }
             rowApps.forEachIndexed { idx, sc ->
                 val (bg, fg) = appBrandColors(sc.id, sc.label, p)
                 val btn = textPill(sc.label, bg, fg, p, 1f, 12.5f) { Thread { client.launchApp(sc.id) }.start() }.apply {
-                    if (idx > 0) (layoutParams as LinearLayout.LayoutParams).marginStart = dp(this@MainActivity, 8)
+                    if (idx > 0) (layoutParams as LinearLayout.LayoutParams).marginStart = dp(this@MainActivity, 6)
                 }
                 appRow.addView(btn)
             }
             mainCol.addView(appRow)
         }
 
-        mainCol.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(1, 0, 1f) })
-
-        // ── 4. Center Cluster: Vol + Google-Style D-Pad / Touchpad + Brt/Ch ──
+        // ── 4. Large Center Cluster: VOL + 264dp D-Pad/Touchpad + BRT/CH ─────
         val centerRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 232))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply {
+                topMargin = dp(this@MainActivity, 6)
+                bottomMargin = dp(this@MainActivity, 10)
+            }
         }
         val volPill = buildVerticalPill("VOL", p.accent, p, true) { lvl ->
             currentVol = lvl
             Thread { if (client.volumeNeedsKeys) client.settleVolume(lvl) else client.setVolume(lvl) }.start()
         }
         val centerStage = FrameLayout(this).apply {
-            layoutParams = LinearLayout.LayoutParams(0, dp(this@MainActivity, 224), 1f).apply {
+            layoutParams = LinearLayout.LayoutParams(0, dp(this@MainActivity, 276), 1f).apply {
                 marginStart = dp(this@MainActivity, 10); marginEnd = dp(this@MainActivity, 10)
             }
         }
         dpadCircle = buildGoogleStyleDpad(p).apply {
-            layoutParams = FrameLayout.LayoutParams(dp(this@MainActivity, 224), dp(this@MainActivity, 224), Gravity.CENTER)
+            layoutParams = FrameLayout.LayoutParams(dp(this@MainActivity, 264), dp(this@MainActivity, 264), Gravity.CENTER)
         }
         padCircle = buildCircularTouchpad(p).apply {
-            layoutParams = FrameLayout.LayoutParams(dp(this@MainActivity, 224), dp(this@MainActivity, 224), Gravity.CENTER)
+            layoutParams = FrameLayout.LayoutParams(dp(this@MainActivity, 264), dp(this@MainActivity, 264), Gravity.CENTER)
         }
         numpadPanel = buildCompactNumpad(p).apply {
-            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 224), Gravity.CENTER)
+            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 264), Gravity.CENTER)
         }
         centerStage.addView(dpadCircle); centerStage.addView(padCircle); centerStage.addView(numpadPanel)
-        syncCenterStage()
 
         val useCh = prefs.getBoolean("use_channel_bar", false)
         val rightPill = if (useCh) buildChannelPill(p) else buildVerticalPill("BRT", 0xFFE8A33D.toInt(), p, false) { lvl ->
@@ -261,94 +262,132 @@ class MainActivity : Activity() {
         centerRow.addView(volPill); centerRow.addView(centerStage); centerRow.addView(rightPill)
         mainCol.addView(centerRow)
 
-        mainCol.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(1, 0, 1f) })
-
-        // ── 5. Navigation Dock: Back, Home, Pad, Type ────────────────────────
+        // ── 5. M3 Expressive Connected Navigation Dock ───────────────────────
         val navDock = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 50)).apply {
-                bottomMargin = dp(this@MainActivity, 8)
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 54)).apply {
+                bottomMargin = dp(this@MainActivity, 10)
             }
         }
+        padNavPill = iconLabelPill(R.drawable.ic_touchpad, "Pad", p.surfaceHigh, p.ink, p, 1f, segmentedShape(p.surfaceHigh, 8f, 8f)) {
+            padMode = !padMode; numpadOpen = false; syncCenterStage(p)
+        }
+        padNavIcon = padNavPill.getChildAt(0) as ImageView
+        padNavLabel = padNavPill.getChildAt(1) as TextView
+
         addGaps(
-            navDock, dp(this, 8),
-            iconLabelPill(R.drawable.ic_back, "Back", p.surfaceHigh, p.ink, p, 1f) { sendKey("BACK") },
-            iconLabelPill(R.drawable.ic_home, "Home", p.surfaceHigh, p.ink, p, 1f) { sendKey("HOME") },
-            iconLabelPill(R.drawable.ic_touchpad, "Pad", p.surfaceHigh, p.accent, p, 1f) {
-                padMode = !padMode; numpadOpen = false; syncCenterStage()
-            },
-            iconLabelPill(R.drawable.ic_keyboard, "Type", p.surfaceHigh, p.ink, p, 1f) { showKeyboardDialog() }
+            navDock, dp(this, 4),
+            iconLabelPill(R.drawable.ic_back, "Back", p.surfaceHigh, p.ink, p, 1f, segmentedShape(p.surfaceHigh, 24f, 8f)) { sendKey("BACK") },
+            iconLabelPill(R.drawable.ic_home, "Home", p.surfaceHigh, p.ink, p, 1f, segmentedShape(p.surfaceHigh, 8f, 8f)) { sendKey("HOME") },
+            padNavPill,
+            iconLabelPill(R.drawable.ic_keyboard, "Type", p.surfaceHigh, p.ink, p, 1f, segmentedShape(p.surfaceHigh, 8f, 24f)) { showKeyboardDialog() }
         )
         mainCol.addView(navDock)
+        syncCenterStage(p)
 
-        // ── 6. Tools / Media / Colors Strip ──────────────────────────────────
+        // ── 6. Scrollable Tools / Media / Colors Strip (never squished) ──────
         val toolsStage = FrameLayout(this).apply {
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 40))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 44))
         }
-        bottomToolsRow = LinearLayout(this).apply {
+        val toolsRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            addGaps(
-                this, dp(this@MainActivity, 5),
-                textPill("123", p.surface, p.ink, p, 0.9f, 11.5f) { numpadOpen = !numpadOpen; syncCenterStage() },
-                textPill("Menu", p.surface, p.ink, p, 1f, 11.5f) { sendKey("MENU") },
-                textPill("Media", p.surface, p.ink, p, 1f, 11.5f) { toggleBottomMode(1) },
-                textPill("Colors", p.surface, p.ink, p, 1f, 11.5f) { toggleBottomMode(2) },
-                textPill("Picture", p.surface, p.ink, p, 1f, 11.5f) { showPicturePicker() },
-                textPill("Sound", p.surface, p.ink, p, 1f, 11.5f) { showSoundPicker() },
-                textPill("Audio", p.surface, p.ink, p, 1f, 11.5f) { showAudioOutputPicker() },
-                textPill("Msg", p.surface, p.ink, p, 0.9f, 11.5f) { showTvMessageDialog() }
+            val items = listOf(
+                "123" to { numpadOpen = !numpadOpen; syncCenterStage(p) },
+                "Menu" to { sendKey("MENU") },
+                "Media" to { toggleBottomMode(1) },
+                "Colors" to { toggleBottomMode(2) },
+                "Picture" to { showPicturePicker() },
+                "Sound" to { showSoundPicker() },
+                "Audio" to { showAudioOutputPicker() },
+                "Msg TV" to { showTvMessageDialog() }
             )
+            items.forEachIndexed { idx, (label, action) ->
+                val chip = TextView(this@MainActivity).apply {
+                    text = label; textSize = 12.5f; typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+                    gravity = Gravity.CENTER; setTextColor(p.ink)
+                    background = RemoraTheme.rippleSurface(p.surface, dpf(this@MainActivity, 22f), p.border)
+                    setPadding(dp(this@MainActivity, 16), 0, dp(this@MainActivity, 16), 0)
+                    layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(this@MainActivity, 44)).apply {
+                        if (idx > 0) marginStart = dp(this@MainActivity, 8)
+                    }
+                    enableExpressivePress()
+                    setOnClickListener { RemoraTheme.haptic(it); action() }
+                }
+                addView(chip)
+            }
+        }
+        bottomToolsScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(toolsRow)
         }
         bottomMediaRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; visibility = View.GONE
             addGaps(
                 this, dp(this@MainActivity, 6),
-                textPill("⏪", p.surfaceHigh, p.ink, p, 1f, 13f) { sendKey("REWIND") },
-                textPill("▶ Play", p.accent, p.onAccent, p, 1.3f, 12.5f) { sendKey("PLAY") },
-                textPill("⏸", p.surfaceHigh, p.ink, p, 1f, 13f) { sendKey("PAUSE") },
-                textPill("⏩", p.surfaceHigh, p.ink, p, 1f, 13f) { sendKey("FASTFORWARD") },
-                textPill("✕", p.surface, p.inkMuted, p, 0.7f, 12f) { toggleBottomMode(0) }
+                textPill("⏪", p.surfaceHigh, p.ink, p, 1f, 14f) { sendKey("REWIND") },
+                textPill("▶ Play", p.accent, p.onAccent, p, 1.3f, 13f) { sendKey("PLAY") },
+                textPill("⏸", p.surfaceHigh, p.ink, p, 1f, 14f) { sendKey("PAUSE") },
+                textPill("⏩", p.surfaceHigh, p.ink, p, 1f, 14f) { sendKey("FASTFORWARD") },
+                textPill("✕", p.surface, p.inkMuted, p, 0.7f, 13f) { toggleBottomMode(0) }
             )
         }
         bottomColorRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; visibility = View.GONE
             addGaps(
                 this, dp(this@MainActivity, 6),
-                textPill("RED", 0xFFD32F2F.toInt(), Color.WHITE, p, 1f, 12f) { sendKey("RED") },
-                textPill("GRN", 0xFF388E3C.toInt(), Color.WHITE, p, 1f, 12f) { sendKey("GREEN") },
-                textPill("YLW", 0xFFFBC02D.toInt(), Color.BLACK, p, 1f, 12f) { sendKey("YELLOW") },
-                textPill("BLU", 0xFF1976D2.toInt(), Color.WHITE, p, 1f, 12f) { sendKey("BLUE") },
-                textPill("✕", p.surface, p.inkMuted, p, 0.7f, 12f) { toggleBottomMode(0) }
+                textPill("RED", 0xFFD32F2F.toInt(), Color.WHITE, p, 1f, 12.5f) { sendKey("RED") },
+                textPill("GRN", 0xFF388E3C.toInt(), Color.WHITE, p, 1f, 12.5f) { sendKey("GREEN") },
+                textPill("YLW", 0xFFFBC02D.toInt(), Color.BLACK, p, 1f, 12.5f) { sendKey("YELLOW") },
+                textPill("BLU", 0xFF1976D2.toInt(), Color.WHITE, p, 1f, 12.5f) { sendKey("BLUE") },
+                textPill("✕", p.surface, p.inkMuted, p, 0.7f, 13f) { toggleBottomMode(0) }
             )
         }
-        toolsStage.addView(bottomToolsRow); toolsStage.addView(bottomMediaRow); toolsStage.addView(bottomColorRow)
+        toolsStage.addView(bottomToolsScroll); toolsStage.addView(bottomMediaRow); toolsStage.addView(bottomColorRow)
         mainCol.addView(toolsStage)
 
         setContentView(mainCol)
     }
 
-    private fun syncCenterStage() {
+    private fun segmentedShape(fill: Int, startDp: Float, endDp: Float): Drawable {
+        val s = dpf(this, startDp); val e = dpf(this, endDp)
+        val gd = GradientDrawable().apply {
+            setColor(fill)
+            cornerRadii = floatArrayOf(s, s, e, e, e, e, s, s)
+        }
+        return android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(0x28FFFFFF), gd, gd)
+    }
+
+    private fun syncCenterStage(p: Palette) {
         dpadCircle.visibility = if (!padMode && !numpadOpen) View.VISIBLE else View.GONE
         padCircle.visibility = if (padMode && !numpadOpen) View.VISIBLE else View.GONE
         numpadPanel.visibility = if (numpadOpen) View.VISIBLE else View.GONE
+        if (::padNavPill.isInitialized) {
+            val active = padMode && !numpadOpen
+            val bg = if (active) p.accent else p.surfaceHigh
+            val fg = if (active) p.onAccent else p.ink
+            padNavPill.background = segmentedShape(bg, 8f, 8f)
+            padNavIcon.imageTintList = ColorStateList.valueOf(fg)
+            padNavLabel.setTextColor(fg)
+            padNavLabel.text = if (active) "D-Pad" else "Pad"
+        }
     }
 
     private fun toggleBottomMode(target: Int) {
         bottomMode = if (bottomMode == target) 0 else target
-        bottomToolsRow.visibility = if (bottomMode == 0) View.VISIBLE else View.GONE
+        bottomToolsScroll.visibility = if (bottomMode == 0) View.VISIBLE else View.GONE
         bottomMediaRow.visibility = if (bottomMode == 1) View.VISIBLE else View.GONE
         bottomColorRow.visibility = if (bottomMode == 2) View.VISIBLE else View.GONE
     }
 
     private fun buildGoogleStyleDpad(p: Palette): View {
         val ring = FrameLayout(this).apply {
-            background = RemoraTheme.circleSurface(p.surface, p.border)
+            background = RemoraTheme.circleSurface(p.surface, p.border, dp(this@MainActivity, 1), p.border)
         }
         fun chevron(rot: Float, key: String, grav: Int, wDp: Int, hDp: Int): ImageView = ImageView(this).apply {
             setImageResource(R.drawable.ic_back)
             imageTintList = ColorStateList.valueOf(p.inkMuted)
             rotation = rot
-            val pad = dp(this@MainActivity, 16)
+            val pad = dp(this@MainActivity, 20)
             setPadding(pad, pad, pad, pad)
             layoutParams = FrameLayout.LayoutParams(dp(this@MainActivity, wDp), dp(this@MainActivity, hDp), grav)
             setOnTouchListener { v, ev ->
@@ -359,15 +398,15 @@ class MainActivity : Activity() {
                 true
             }
         }
-        ring.addView(chevron(90f, "UP", Gravity.TOP or Gravity.CENTER_HORIZONTAL, 96, 62))
-        ring.addView(chevron(270f, "DOWN", Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL, 96, 62))
-        ring.addView(chevron(0f, "LEFT", Gravity.START or Gravity.CENTER_VERTICAL, 62, 96))
-        ring.addView(chevron(180f, "RIGHT", Gravity.END or Gravity.CENTER_VERTICAL, 62, 96))
+        ring.addView(chevron(90f, "UP", Gravity.TOP or Gravity.CENTER_HORIZONTAL, 116, 72))
+        ring.addView(chevron(270f, "DOWN", Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL, 116, 72))
+        ring.addView(chevron(0f, "LEFT", Gravity.START or Gravity.CENTER_VERTICAL, 72, 116))
+        ring.addView(chevron(180f, "RIGHT", Gravity.END or Gravity.CENTER_VERTICAL, 72, 116))
 
         val okCenter = View(this).apply {
             background = RemoraTheme.circleSurface(p.surfaceHigh, p.border)
-            layoutParams = FrameLayout.LayoutParams(dp(this@MainActivity, 88), dp(this@MainActivity, 88), Gravity.CENTER)
-            enableExpressivePress(0.92f)
+            layoutParams = FrameLayout.LayoutParams(dp(this@MainActivity, 102), dp(this@MainActivity, 102), Gravity.CENTER)
+            enableExpressivePress(0.91f)
             setOnClickListener { RemoraTheme.haptic(it); sendKey("ENTER") }
         }
         ring.addView(okCenter)
@@ -378,14 +417,14 @@ class MainActivity : Activity() {
         var lx = 0f; var ly = 0f; var mv = false
         return TextView(this).apply {
             text = "Touchpad\nSwipe · Tap to click"
-            textSize = 12.5f; gravity = Gravity.CENTER; setTextColor(p.inkMuted)
+            textSize = 13f; gravity = Gravity.CENTER; setTextColor(p.inkMuted)
             background = RemoraTheme.circleSurface(p.surface, p.border, dp(this@MainActivity, 1), p.accent)
             setOnTouchListener { v, ev ->
                 when (ev.actionMasked) {
                     MotionEvent.ACTION_DOWN -> { lx = ev.x; ly = ev.y; mv = false }
                     MotionEvent.ACTION_MOVE -> {
                         val dx = (ev.x - lx).toInt(); val dy = (ev.y - ly).toInt()
-                        if (abs(dx) > 2 || abs(dy) > 2) { mv = true; lx = ev.x; ly = ev.y; Thread { client.pointerMove(dx, dy) }.start() }
+                        if (abs(dx) > 3 || abs(dy) > 3) { mv = true; lx = ev.x; ly = ev.y; Thread { client.pointerMove(dx, dy) }.start() }
                     }
                     MotionEvent.ACTION_UP -> if (!mv) { RemoraTheme.haptic(v); Thread { client.pointerClick() }.start() }
                 }
@@ -397,18 +436,18 @@ class MainActivity : Activity() {
     private fun buildCompactNumpad(p: Palette): View {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-            background = RemoraTheme.rippleSurface(p.surface, dpf(this@MainActivity, 24f), p.border)
+            background = RemoraTheme.rippleSurface(p.surface, dpf(this@MainActivity, 28f), p.border)
             setPadding(dp(this@MainActivity, 10), dp(this@MainActivity, 10), dp(this@MainActivity, 10), dp(this@MainActivity, 10))
         }
-        fun k(label: String, key: String = label) = textPill(label, p.surfaceHigh, p.ink, p, 1f, 13f) { sendKey(key) }
+        fun k(label: String, key: String = label) = textPill(label, p.surfaceHigh, p.ink, p, 1f, 14f) { sendKey(key) }
         fun r(vararg v: View) {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply {
-                    bottomMargin = dp(this@MainActivity, 5)
+                    bottomMargin = dp(this@MainActivity, 6)
                 }
             }
-            addGaps(row, dp(this, 5), *v)
+            addGaps(row, dp(this, 6), *v)
             box.addView(row)
         }
         r(k("1"), k("2"), k("3"))
@@ -420,9 +459,9 @@ class MainActivity : Activity() {
     }
 
     private fun buildVerticalPill(tag: String, fillColor: Int, p: Palette, isVol: Boolean, onCommit: (Int) -> Unit): View {
-        val trackBg = GradientDrawable().apply { cornerRadius = dpf(this@MainActivity, 26f); setColor(p.surface) }
+        val trackBg = GradientDrawable().apply { cornerRadius = dpf(this@MainActivity, 28f); setColor(p.surface) }
         val fillShape = GradientDrawable().apply {
-            cornerRadius = dpf(this@MainActivity, 26f)
+            cornerRadius = dpf(this@MainActivity, 28f)
             setColor(Color.argb(72, Color.red(fillColor), Color.green(fillColor), Color.blue(fillColor)))
         }
         val clip = ClipDrawable(fillShape, Gravity.BOTTOM, ClipDrawable.VERTICAL).apply {
@@ -432,24 +471,24 @@ class MainActivity : Activity() {
 
         val pill = FrameLayout(this).apply {
             background = LayerDrawable(arrayOf<Drawable>(trackBg, clip))
-            layoutParams = LinearLayout.LayoutParams(dp(this@MainActivity, 52), dp(this@MainActivity, 224))
+            layoutParams = LinearLayout.LayoutParams(dp(this@MainActivity, 58), dp(this@MainActivity, 276))
         }
         val lbl = TextView(this).apply {
             text = "$tag\n${if (isVol) currentVol else currentBrt}"
-            textSize = 10.5f; typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            textSize = 11f; typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             gravity = Gravity.CENTER; setTextColor(p.ink)
             layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER)
         }
         if (isVol) volText = lbl else brtText = lbl
 
         pill.addView(TextView(this).apply {
-            text = "+"; textSize = 16f; gravity = Gravity.CENTER; setTextColor(p.inkMuted)
-            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 48), Gravity.TOP)
+            text = "+"; textSize = 18f; gravity = Gravity.CENTER; setTextColor(p.inkMuted)
+            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 56), Gravity.TOP)
         })
         pill.addView(lbl)
         pill.addView(TextView(this).apply {
-            text = "−"; textSize = 16f; gravity = Gravity.CENTER; setTextColor(p.inkMuted)
-            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 48), Gravity.BOTTOM)
+            text = "−"; textSize = 18f; gravity = Gravity.CENTER; setTextColor(p.inkMuted)
+            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 56), Gravity.BOTTOM)
         })
 
         var downY = 0f; var dragging = false
@@ -485,15 +524,15 @@ class MainActivity : Activity() {
 
     private fun buildChannelPill(p: Palette): View = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        background = RemoraTheme.rippleSurface(p.surface, dpf(this@MainActivity, 26f), p.border)
-        layoutParams = LinearLayout.LayoutParams(dp(this@MainActivity, 52), dp(this@MainActivity, 224))
+        background = RemoraTheme.rippleSurface(p.surface, dpf(this@MainActivity, 28f), p.border)
+        layoutParams = LinearLayout.LayoutParams(dp(this@MainActivity, 58), dp(this@MainActivity, 276))
         addView(TextView(this@MainActivity).apply {
-            text = "CH\n▲"; textSize = 12f; gravity = Gravity.CENTER; setTextColor(p.ink)
+            text = "CH\n▲"; textSize = 13f; gravity = Gravity.CENTER; setTextColor(p.ink)
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
             setOnClickListener { RemoraTheme.haptic(it); sendKey("CHANNELUP") }
         })
         addView(TextView(this@MainActivity).apply {
-            text = "▼\nCH"; textSize = 12f; gravity = Gravity.CENTER; setTextColor(p.ink)
+            text = "▼\nCH"; textSize = 13f; gravity = Gravity.CENTER; setTextColor(p.ink)
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
             setOnClickListener { RemoraTheme.haptic(it); sendKey("CHANNELDOWN") }
         })
@@ -507,16 +546,16 @@ class MainActivity : Activity() {
         else -> p.surfaceHigh to p.ink
     }
 
-    private fun iconLabelPill(iconRes: Int, label: String, bg: Int, fg: Int, p: Palette, weight: Float, onTap: () -> Unit): LinearLayout =
+    private fun iconLabelPill(iconRes: Int, label: String, bg: Int, fg: Int, p: Palette, weight: Float, bgDrawable: Drawable, onTap: () -> Unit): LinearLayout =
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-            background = RemoraTheme.rippleSurface(bg, dpf(this@MainActivity, 20f), p.border)
+            background = bgDrawable
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, weight)
             enableExpressivePress()
             setOnClickListener { RemoraTheme.haptic(it); onTap() }
             addView(ImageView(this@MainActivity).apply {
                 setImageResource(iconRes); imageTintList = ColorStateList.valueOf(fg)
-                layoutParams = LinearLayout.LayoutParams(dp(this@MainActivity, 18), dp(this@MainActivity, 18))
+                layoutParams = LinearLayout.LayoutParams(dp(this@MainActivity, 19), dp(this@MainActivity, 19))
             })
             addView(TextView(this@MainActivity).apply {
                 text = label; textSize = 10.5f; typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
@@ -574,10 +613,7 @@ class MainActivity : Activity() {
             uiHandler.post {
                 if (isFinishing) return@post
                 updatePresenceUi(presence, p)
-                state?.volume?.let { v ->
-                    currentVol = v
-                    if (::volText.isInitialized) { volText.text = "VOL\n$v"; volFill.level = v * 100 }
-                }
+                state?.volume?.let { updateVolumeUi(it) }
                 state?.brightness?.let { b ->
                     currentBrt = b
                     if (::brtText.isInitialized) { brtText.text = "BRT\n$b"; brtFill.level = b * 100 }
@@ -593,9 +629,7 @@ class MainActivity : Activity() {
                 }
             }
             stopWatchingVol = client.watchVolume { st ->
-                uiHandler.post {
-                    if (!isFinishing) updateVolumeUi(st.volume)
-                }
+                uiHandler.post { if (!isFinishing) updateVolumeUi(st.volume) }
             }
         }.start()
     }
