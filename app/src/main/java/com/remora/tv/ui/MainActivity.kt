@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.HapticFeedbackConstants
+import android.view.KeyEvent
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -96,10 +97,40 @@ class MainActivity : ComponentActivity() {
             finish()
             return
         }
+        handleShareIntent(intent)
         setContent {
             RemoraTheme {
                 RemoteScreen()
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleShareIntent(intent)
+    }
+
+    private fun handleShareIntent(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_SEND || intent.type != "text/plain") return
+        val raw = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return
+        val url = Regex("https?://\\S+").find(raw)?.value ?: return
+        Toast.makeText(this, "Opening on TV…", Toast.LENGTH_SHORT).show()
+        Thread { client.openUrl(url) }.start()
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        return when (keyCode) {
+            KeyEvent.KEYCODE_VOLUME_UP -> {
+                window.decorView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                sendKey("VOLUMEUP")
+                true
+            }
+            KeyEvent.KEYCODE_VOLUME_DOWN -> {
+                window.decorView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                sendKey("VOLUMEDOWN")
+                true
+            }
+            else -> super.onKeyDown(keyCode, event)
         }
     }
 
@@ -119,7 +150,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private enum class Sheet { NONE, TVS, INPUTS, PICTURE, SOUND, KEYBOARD }
+    private enum class Sheet { NONE, TVS, INPUTS, PICTURE, SOUND, KEYBOARD, TV_MSG }
 
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
@@ -128,6 +159,7 @@ class MainActivity : ComponentActivity() {
         fun haptic() = view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
 
         var presence by remember { mutableStateOf<WebOsClient.Presence>(WebOsClient.Presence.Unknown) }
+        var foregroundApp by remember { mutableStateOf<String?>(null) }
         var screenOff by remember { mutableStateOf(false) }
         var vol by remember { mutableIntStateOf(20) }
         var brt by remember { mutableIntStateOf(50) }
@@ -144,6 +176,7 @@ class MainActivity : ComponentActivity() {
 
         DisposableEffect(refreshTrigger) {
             var stopWatch: (() -> Unit)? = null
+            var stopFg: (() -> Unit)? = null
             Thread {
                 client.warmPointerSession()
                 val p = client.probePresence(2000)
@@ -160,8 +193,14 @@ class MainActivity : ComponentActivity() {
                         if (live is WebOsClient.Presence.On) screenOff = live.screenOff
                     }
                 }
+                stopFg = client.watchForegroundApp { appId ->
+                    runOnUiThread { foregroundApp = appId?.let(::friendlyAppName) }
+                }
             }.start()
-            onDispose { stopWatch?.invoke() }
+            onDispose {
+                stopWatch?.invoke()
+                stopFg?.invoke()
+            }
         }
 
         val cs = MaterialTheme.colorScheme
@@ -203,10 +242,12 @@ class MainActivity : ComponentActivity() {
                             Box(Modifier.size(8.dp).clip(CircleShape).background(dotColor))
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                text = "$activeTvName ▾",
+                                text = if (foregroundApp != null) "$activeTvName · $foregroundApp ▾" else "$activeTvName ▾",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = cs.onSurface
+                                color = cs.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -461,6 +502,23 @@ class MainActivity : ComponentActivity() {
                         Spacer(Modifier.height(16.dp))
                     }
                     Sheet.SOUND -> {
+                        SheetHeader("Audio Output")
+                        listOf(
+                            "tv_speaker" to "TV Speaker",
+                            "external_arc" to "HDMI ARC",
+                            "external_optical" to "Optical",
+                            "bt_soundbar" to "Bluetooth",
+                            "headphone" to "Headphones"
+                        ).forEach { (id, label) ->
+                            ListItem(
+                                headlineContent = { Text(label) },
+                                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                                modifier = Modifier.clickable {
+                                    Thread { client.changeSoundOutput(id) }.start()
+                                    activeSheet = Sheet.NONE
+                                }
+                            )
+                        }
                         SheetHeader("Sound Mode")
                         listOf("aiSoundPlus", "standard", "cinema", "clearVoice", "sports", "music", "game").forEach { m ->
                             ListItem(
@@ -472,7 +530,38 @@ class MainActivity : ComponentActivity() {
                                 }
                             )
                         }
+                        ListItem(
+                            headlineContent = { Text("Send Message to TV…", color = cs.primary, fontWeight = FontWeight.Bold) },
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                            modifier = Modifier.clickable { activeSheet = Sheet.TV_MSG }
+                        )
                         Spacer(Modifier.height(16.dp))
+                    }
+                    Sheet.TV_MSG -> {
+                        var msg by remember { mutableStateOf("") }
+                        Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+                            Text("Send Message to TV", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.height(12.dp))
+                            OutlinedTextField(
+                                value = msg,
+                                onValueChange = { msg = it },
+                                placeholder = { Text("Dinner is ready!") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Spacer(Modifier.height(10.dp))
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                TextButton(onClick = { activeSheet = Sheet.NONE }) { Text("Cancel") }
+                                TextButton(onClick = {
+                                    val trimmed = msg.trim()
+                                    if (trimmed.isNotEmpty()) {
+                                        Thread { client.showToast(trimmed) }.start()
+                                        activeSheet = Sheet.NONE
+                                    }
+                                }) { Text("Send") }
+                            }
+                            Spacer(Modifier.height(16.dp))
+                        }
                     }
                     Sheet.KEYBOARD -> {
                         var text by remember { mutableStateOf("") }
@@ -770,6 +859,16 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    private fun friendlyAppName(appId: String): String = when {
+        appId.contains("youtube", true) -> "YouTube"
+        appId.contains("netflix", true) -> "Netflix"
+        appId.contains("amazon", true) -> "Prime"
+        appId.contains("disney", true) -> "Disney+"
+        appId.contains("livetv", true) -> "Live TV"
+        appId.contains("hdmi", true) -> appId.substringAfterLast('.').uppercase()
+        else -> appId.substringAfterLast('.').replaceFirstChar { it.uppercase() }
     }
 
     private fun appBrandColors(id: String, label: String, defaultBg: Color, defaultFg: Color): Pair<Color, Color> = when {
