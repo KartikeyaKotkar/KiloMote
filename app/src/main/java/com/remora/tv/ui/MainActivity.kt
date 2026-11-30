@@ -188,12 +188,66 @@ class MainActivity : Activity() {
         topBar.addView(gearBtn)
         mainCol.addView(topBar)
 
-        // ── 2. M3 Expressive Connected Hero Strip ────────────────────────────
+        // ── 2. App Launcher Strip (top, compact) ─────────────────────────────
+        val shortcuts = AppShortcuts.get(prefs).take(8)
+        shortcuts.chunked(4).forEach { rowApps ->
+            val appRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 40)).apply {
+                    topMargin = dp(this@MainActivity, 8)
+                }
+            }
+            rowApps.forEachIndexed { idx, sc ->
+                val (bg, fg) = appBrandColors(sc.id, sc.label, p)
+                val btn = textPill(sc.label, bg, fg, p, 1f, 12.5f) { Thread { client.launchApp(sc.id) }.start() }.apply {
+                    if (idx > 0) (layoutParams as LinearLayout.LayoutParams).marginStart = dp(this@MainActivity, 6)
+                }
+                appRow.addView(btn)
+            }
+            mainCol.addView(appRow)
+        }
+
+        // ── 3. Large Center Cluster: 66dp VOL + 280dp D-Pad/Touchpad + 66dp BRT/CH
+        val centerRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply {
+                topMargin = dp(this@MainActivity, 10)
+                bottomMargin = dp(this@MainActivity, 10)
+            }
+        }
+        val volPill = buildVerticalPill("VOL", p.accent, p, true) { lvl ->
+            currentVol = lvl
+            Thread { if (client.volumeNeedsKeys) client.settleVolume(lvl) else client.setVolume(lvl) }.start()
+        }
+        val centerStage = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(0, dp(this@MainActivity, 296), 1f).apply {
+                marginStart = dp(this@MainActivity, 8); marginEnd = dp(this@MainActivity, 8)
+            }
+        }
+        dpadCircle = buildGoogleStyleDpad(p).apply {
+            layoutParams = FrameLayout.LayoutParams(dp(this@MainActivity, 280), dp(this@MainActivity, 280), Gravity.CENTER)
+        }
+        padCircle = buildCircularTouchpad(p).apply {
+            layoutParams = FrameLayout.LayoutParams(dp(this@MainActivity, 280), dp(this@MainActivity, 280), Gravity.CENTER)
+        }
+        numpadPanel = buildCompactNumpad(p).apply {
+            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 280), Gravity.CENTER)
+        }
+        centerStage.addView(dpadCircle); centerStage.addView(padCircle); centerStage.addView(numpadPanel)
+
+        val useCh = prefs.getBoolean("use_channel_bar", false)
+        val rightPill = if (useCh) buildChannelPill(p) else buildVerticalPill("BRT", 0xFFE8A33D.toInt(), p, false) { lvl ->
+            currentBrt = lvl
+            Thread { client.setBrightness(lvl) }.start()
+        }
+        centerRow.addView(volPill); centerRow.addView(centerStage); centerRow.addView(rightPill)
+        mainCol.addView(centerRow)
+
+        // ── 4. Thumb-Zone Hero Strip: Power, Screen, Input, Mute ─────────────
         val heroStrip = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 54)).apply {
-                topMargin = dp(this@MainActivity, 12)
-                bottomMargin = dp(this@MainActivity, 10)
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 56)).apply {
+                bottomMargin = dp(this@MainActivity, 8)
             }
         }
         addGaps(
@@ -207,66 +261,11 @@ class MainActivity : Activity() {
         )
         mainCol.addView(heroStrip)
 
-        // ── 3. App Launcher Strip ────────────────────────────────────────────
-        val shortcuts = AppShortcuts.get(prefs).take(8)
-        shortcuts.chunked(4).forEach { rowApps ->
-            val appRow = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 40)).apply {
-                    bottomMargin = dp(this@MainActivity, 10)
-                }
-            }
-            rowApps.forEachIndexed { idx, sc ->
-                val (bg, fg) = appBrandColors(sc.id, sc.label, p)
-                val btn = textPill(sc.label, bg, fg, p, 1f, 12.5f) { Thread { client.launchApp(sc.id) }.start() }.apply {
-                    if (idx > 0) (layoutParams as LinearLayout.LayoutParams).marginStart = dp(this@MainActivity, 6)
-                }
-                appRow.addView(btn)
-            }
-            mainCol.addView(appRow)
-        }
-
-        // ── 4. Large Center Cluster: VOL + 264dp D-Pad/Touchpad + BRT/CH ─────
-        val centerRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply {
-                topMargin = dp(this@MainActivity, 6)
-                bottomMargin = dp(this@MainActivity, 10)
-            }
-        }
-        val volPill = buildVerticalPill("VOL", p.accent, p, true) { lvl ->
-            currentVol = lvl
-            Thread { if (client.volumeNeedsKeys) client.settleVolume(lvl) else client.setVolume(lvl) }.start()
-        }
-        val centerStage = FrameLayout(this).apply {
-            layoutParams = LinearLayout.LayoutParams(0, dp(this@MainActivity, 276), 1f).apply {
-                marginStart = dp(this@MainActivity, 10); marginEnd = dp(this@MainActivity, 10)
-            }
-        }
-        dpadCircle = buildGoogleStyleDpad(p).apply {
-            layoutParams = FrameLayout.LayoutParams(dp(this@MainActivity, 264), dp(this@MainActivity, 264), Gravity.CENTER)
-        }
-        padCircle = buildCircularTouchpad(p).apply {
-            layoutParams = FrameLayout.LayoutParams(dp(this@MainActivity, 264), dp(this@MainActivity, 264), Gravity.CENTER)
-        }
-        numpadPanel = buildCompactNumpad(p).apply {
-            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 264), Gravity.CENTER)
-        }
-        centerStage.addView(dpadCircle); centerStage.addView(padCircle); centerStage.addView(numpadPanel)
-
-        val useCh = prefs.getBoolean("use_channel_bar", false)
-        val rightPill = if (useCh) buildChannelPill(p) else buildVerticalPill("BRT", 0xFFE8A33D.toInt(), p, false) { lvl ->
-            currentBrt = lvl
-            Thread { client.setBrightness(lvl) }.start()
-        }
-        centerRow.addView(volPill); centerRow.addView(centerStage); centerRow.addView(rightPill)
-        mainCol.addView(centerRow)
-
-        // ── 5. M3 Expressive Connected Navigation Dock ───────────────────────
+        // ── 5. Thumb-Zone Navigation Dock: Back, Home, Pad, Type ─────────────
         val navDock = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 54)).apply {
-                bottomMargin = dp(this@MainActivity, 10)
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 58)).apply {
+                bottomMargin = dp(this@MainActivity, 8)
             }
         }
         padNavPill = iconLabelPill(R.drawable.ic_touchpad, "Pad", p.surfaceHigh, p.ink, p, 1f, segmentedShape(p.surfaceHigh, 8f, 8f)) {
@@ -285,18 +284,18 @@ class MainActivity : Activity() {
         mainCol.addView(navDock)
         syncCenterStage(p)
 
-        // ── 6. Visible 4x2 Tools Grid / Media / Colors ───────────────────────
+        // ── 6. Bigger Visible 4x2 Tools Grid / Media / Colors ────────────────
         val toolsStage = FrameLayout(this).apply {
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 86))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 98))
         }
         fun toolRow(vararg items: Pair<String, () -> Unit>) = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 40))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 46))
             items.forEachIndexed { idx, (label, action) ->
-                val startR = if (idx == 0) 20f else 8f
-                val endR = if (idx == items.lastIndex) 20f else 8f
+                val startR = if (idx == 0) 22f else 8f
+                val endR = if (idx == items.lastIndex) 22f else 8f
                 val btn = TextView(this@MainActivity).apply {
-                    text = label; textSize = 12f; typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+                    text = label; textSize = 13f; typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
                     gravity = Gravity.CENTER; setTextColor(p.ink)
                     background = segmentedShape(p.surface, startR, endR)
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
@@ -403,14 +402,14 @@ class MainActivity : Activity() {
                 true
             }
         }
-        ring.addView(chevron(90f, "UP", Gravity.TOP or Gravity.CENTER_HORIZONTAL, 116, 72))
-        ring.addView(chevron(270f, "DOWN", Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL, 116, 72))
-        ring.addView(chevron(0f, "LEFT", Gravity.START or Gravity.CENTER_VERTICAL, 72, 116))
-        ring.addView(chevron(180f, "RIGHT", Gravity.END or Gravity.CENTER_VERTICAL, 72, 116))
+        ring.addView(chevron(90f, "UP", Gravity.TOP or Gravity.CENTER_HORIZONTAL, 124, 78))
+        ring.addView(chevron(270f, "DOWN", Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL, 124, 78))
+        ring.addView(chevron(0f, "LEFT", Gravity.START or Gravity.CENTER_VERTICAL, 78, 124))
+        ring.addView(chevron(180f, "RIGHT", Gravity.END or Gravity.CENTER_VERTICAL, 78, 124))
 
         val okCenter = View(this).apply {
             background = RemoraTheme.circleSurface(p.surfaceHigh, p.border)
-            layoutParams = FrameLayout.LayoutParams(dp(this@MainActivity, 102), dp(this@MainActivity, 102), Gravity.CENTER)
+            layoutParams = FrameLayout.LayoutParams(dp(this@MainActivity, 108), dp(this@MainActivity, 108), Gravity.CENTER)
             enableExpressivePress(0.91f)
             setOnClickListener { RemoraTheme.haptic(it); sendKey("ENTER") }
         }
@@ -476,7 +475,7 @@ class MainActivity : Activity() {
 
         val pill = FrameLayout(this).apply {
             background = LayerDrawable(arrayOf<Drawable>(trackBg, clip))
-            layoutParams = LinearLayout.LayoutParams(dp(this@MainActivity, 58), dp(this@MainActivity, 276))
+            layoutParams = LinearLayout.LayoutParams(dp(this@MainActivity, 64), dp(this@MainActivity, 292))
         }
         val lbl = TextView(this).apply {
             text = "$tag\n${if (isVol) currentVol else currentBrt}"
@@ -530,7 +529,7 @@ class MainActivity : Activity() {
     private fun buildChannelPill(p: Palette): View = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         background = RemoraTheme.rippleSurface(p.surface, dpf(this@MainActivity, 28f), p.border)
-        layoutParams = LinearLayout.LayoutParams(dp(this@MainActivity, 58), dp(this@MainActivity, 276))
+        layoutParams = LinearLayout.LayoutParams(dp(this@MainActivity, 64), dp(this@MainActivity, 292))
         addView(TextView(this@MainActivity).apply {
             text = "CH\n▲"; textSize = 13f; gravity = Gravity.CENTER; setTextColor(p.ink)
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
