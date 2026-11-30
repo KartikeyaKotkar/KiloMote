@@ -289,13 +289,14 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             addGaps(
                 this, dp(this@MainActivity, 5),
-                textPill("123", p.surface, p.ink, p, 0.85f, 11.5f) { numpadOpen = !numpadOpen; syncCenterStage() },
+                textPill("123", p.surface, p.ink, p, 0.9f, 11.5f) { numpadOpen = !numpadOpen; syncCenterStage() },
+                textPill("Menu", p.surface, p.ink, p, 1f, 11.5f) { sendKey("MENU") },
                 textPill("Media", p.surface, p.ink, p, 1f, 11.5f) { toggleBottomMode(1) },
                 textPill("Colors", p.surface, p.ink, p, 1f, 11.5f) { toggleBottomMode(2) },
                 textPill("Picture", p.surface, p.ink, p, 1f, 11.5f) { showPicturePicker() },
                 textPill("Sound", p.surface, p.ink, p, 1f, 11.5f) { showSoundPicker() },
                 textPill("Audio", p.surface, p.ink, p, 1f, 11.5f) { showAudioOutputPicker() },
-                textPill("Msg", p.surface, p.ink, p, 0.85f, 11.5f) { showTvMessageDialog() }
+                textPill("Msg", p.surface, p.ink, p, 0.9f, 11.5f) { showTvMessageDialog() }
             )
         }
         bottomMediaRow = LinearLayout(this).apply {
@@ -568,7 +569,6 @@ class MainActivity : Activity() {
     private fun refreshConnection() {
         val p = RemoraTheme.palette(this)
         Thread {
-            client.warmPointerSession()
             val presence = client.probePresence(2000)
             val state = if (presence is WebOsClient.Presence.On) client.getTvState() else null
             uiHandler.post {
