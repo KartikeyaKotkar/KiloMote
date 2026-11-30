@@ -78,7 +78,7 @@ class MainActivity : Activity() {
     private lateinit var padNavIcon: ImageView
     private lateinit var padNavLabel: TextView
     private lateinit var padNavPill: LinearLayout
-    private lateinit var bottomToolsScroll: View
+    private lateinit var bottomToolsGrid: View
     private lateinit var bottomMediaRow: View
     private lateinit var bottomColorRow: View
 
@@ -285,43 +285,47 @@ class MainActivity : Activity() {
         mainCol.addView(navDock)
         syncCenterStage(p)
 
-        // ── 6. Scrollable Tools / Media / Colors Strip (never squished) ──────
+        // ── 6. Visible 4x2 Tools Grid / Media / Colors ───────────────────────
         val toolsStage = FrameLayout(this).apply {
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 44))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 86))
         }
-        val toolsRow = LinearLayout(this).apply {
+        fun toolRow(vararg items: Pair<String, () -> Unit>) = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            val items = listOf(
-                "123" to { numpadOpen = !numpadOpen; syncCenterStage(p) },
-                "Menu" to { sendKey("MENU") },
-                "Media" to { toggleBottomMode(1) },
-                "Colors" to { toggleBottomMode(2) },
-                "Picture" to { showPicturePicker() },
-                "Sound" to { showSoundPicker() },
-                "Audio" to { showAudioOutputPicker() },
-                "Msg TV" to { showTvMessageDialog() }
-            )
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 40))
             items.forEachIndexed { idx, (label, action) ->
-                val chip = TextView(this@MainActivity).apply {
-                    text = label; textSize = 12.5f; typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+                val startR = if (idx == 0) 20f else 8f
+                val endR = if (idx == items.lastIndex) 20f else 8f
+                val btn = TextView(this@MainActivity).apply {
+                    text = label; textSize = 12f; typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
                     gravity = Gravity.CENTER; setTextColor(p.ink)
-                    background = RemoraTheme.rippleSurface(p.surface, dpf(this@MainActivity, 22f), p.border)
-                    setPadding(dp(this@MainActivity, 16), 0, dp(this@MainActivity, 16), 0)
-                    layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(this@MainActivity, 44)).apply {
-                        if (idx > 0) marginStart = dp(this@MainActivity, 8)
+                    background = segmentedShape(p.surface, startR, endR)
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
+                        if (idx > 0) marginStart = dp(this@MainActivity, 4)
                     }
                     enableExpressivePress()
                     setOnClickListener { RemoraTheme.haptic(it); action() }
                 }
-                addView(chip)
+                addView(btn)
             }
         }
-        bottomToolsScroll = HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-            addView(toolsRow)
+        bottomToolsGrid = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(toolRow(
+                "123" to { numpadOpen = !numpadOpen; syncCenterStage(p) },
+                "Menu" to { sendKey("MENU") },
+                "Media" to { toggleBottomMode(1) },
+                "Colors" to { toggleBottomMode(2) }
+            ).apply { (layoutParams as LinearLayout.LayoutParams).bottomMargin = dp(this@MainActivity, 6) })
+            addView(toolRow(
+                "Picture" to { showPicturePicker() },
+                "Sound" to { showSoundPicker() },
+                "Audio" to { showAudioOutputPicker() },
+                "Msg TV" to { showTvMessageDialog() }
+            ))
         }
         bottomMediaRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; visibility = View.GONE
+            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 48), Gravity.CENTER)
             addGaps(
                 this, dp(this@MainActivity, 6),
                 textPill("⏪", p.surfaceHigh, p.ink, p, 1f, 14f) { sendKey("REWIND") },
@@ -333,6 +337,7 @@ class MainActivity : Activity() {
         }
         bottomColorRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; visibility = View.GONE
+            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 48), Gravity.CENTER)
             addGaps(
                 this, dp(this@MainActivity, 6),
                 textPill("RED", 0xFFD32F2F.toInt(), Color.WHITE, p, 1f, 12.5f) { sendKey("RED") },
@@ -342,7 +347,7 @@ class MainActivity : Activity() {
                 textPill("✕", p.surface, p.inkMuted, p, 0.7f, 13f) { toggleBottomMode(0) }
             )
         }
-        toolsStage.addView(bottomToolsScroll); toolsStage.addView(bottomMediaRow); toolsStage.addView(bottomColorRow)
+        toolsStage.addView(bottomToolsGrid); toolsStage.addView(bottomMediaRow); toolsStage.addView(bottomColorRow)
         mainCol.addView(toolsStage)
 
         setContentView(mainCol)
@@ -374,7 +379,7 @@ class MainActivity : Activity() {
 
     private fun toggleBottomMode(target: Int) {
         bottomMode = if (bottomMode == target) 0 else target
-        bottomToolsScroll.visibility = if (bottomMode == 0) View.VISIBLE else View.GONE
+        bottomToolsGrid.visibility = if (bottomMode == 0) View.VISIBLE else View.GONE
         bottomMediaRow.visibility = if (bottomMode == 1) View.VISIBLE else View.GONE
         bottomColorRow.visibility = if (bottomMode == 2) View.VISIBLE else View.GONE
     }
