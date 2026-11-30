@@ -2,142 +2,115 @@ package com.remora.tv.ui
 
 import android.app.Activity
 import android.content.Context
-import android.content.res.ColorStateList
-import android.graphics.Color
-import android.graphics.drawable.Drawable
-import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.RippleDrawable
 import android.os.Build
-import android.view.HapticFeedbackConstants
-import android.view.MotionEvent
-import android.view.View
 import android.view.WindowInsetsController
-import android.view.animation.OvershootInterpolator
-
-data class Palette(
-    val isDark: Boolean,
-    val bg: Int,
-    val surface: Int,
-    val surfaceHigh: Int,
-    val ink: Int,
-    val inkMuted: Int,
-    val accent: Int,
-    val onAccent: Int,
-    val danger: Int,
-    val okGreen: Int,
-    val border: Int
-)
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.expressiveLightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
 
 object RemoraTheme {
-
     const val PREF_LIGHT = "theme_light"
     const val PREF_DYNAMIC = "theme_dynamic"
+}
 
-    fun palette(context: Context): Palette {
-        val prefs = context.getSharedPreferences("webos", Context.MODE_PRIVATE)
-        val isLight = prefs.getBoolean(PREF_LIGHT, false)
-        val useDynamic = prefs.getBoolean(PREF_DYNAMIC, true) && Build.VERSION.SDK_INT >= 31
+private val AmoledFallbackDark = darkColorScheme(
+    primary = Color(0xFFFF4D5A),
+    onPrimary = Color(0xFF140406),
+    background = Color.Black,
+    onBackground = Color.White,
+    surface = Color(0xFF111116),
+    onSurface = Color.White,
+    surfaceVariant = Color(0xFF1C1C24),
+    onSurfaceVariant = Color(0xFF9A9CA8),
+    surfaceContainer = Color(0xFF121217),
+    surfaceContainerHigh = Color(0xFF1D1D25),
+    error = Color(0xFFFF5252),
+    onError = Color.White
+)
 
-        val accent = if (useDynamic && Build.VERSION.SDK_INT >= 31) {
-            context.getColor(
-                if (isLight) android.R.color.system_accent1_600 else android.R.color.system_accent1_200
-            )
-        } else {
-            if (isLight) 0xFFD92B3A.toInt() else 0xFFFF4D5A.toInt()
-        }
+private val ExpressiveShapes = Shapes(
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(20.dp),
+    large = RoundedCornerShape(28.dp),
+    extraLarge = RoundedCornerShape(36.dp)
+)
 
-        val onAccent = if (isLight) Color.WHITE else 0xFF0A0A0D.toInt()
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun RemoraTheme(content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    val prefs = context.getSharedPreferences("webos", Context.MODE_PRIVATE)
+    val isLight = prefs.getBoolean(RemoraTheme.PREF_LIGHT, false)
+    val useDynamic = prefs.getBoolean(RemoraTheme.PREF_DYNAMIC, true) && Build.VERSION.SDK_INT >= 31
 
-        return if (isLight) {
-            Palette(
-                isDark = false,
-                bg = 0xFFF7F8FA.toInt(),
-                surface = 0xFFE9ECF2.toInt(),
-                surfaceHigh = Color.WHITE,
-                ink = 0xFF111116.toInt(),
-                inkMuted = 0xFF5D606B.toInt(),
-                accent = accent,
-                onAccent = onAccent,
-                danger = 0xFFD32F2F.toInt(),
-                okGreen = 0xFF2E7D32.toInt(),
-                border = 0x1A000000
-            )
-        } else {
-            Palette(
-                isDark = true,
-                bg = Color.BLACK,
-                surface = 0xFF121217.toInt(),
-                surfaceHigh = 0xFF1D1D25.toInt(),
-                ink = Color.WHITE,
-                inkMuted = 0xFF8E909C.toInt(),
-                accent = accent,
-                onAccent = onAccent,
-                danger = 0xFFFF5252.toInt(),
-                okGreen = 0xFF4CAF50.toInt(),
-                border = 0x1FFFFFFF
-            )
-        }
+    val colorScheme = when {
+        useDynamic && isLight && Build.VERSION.SDK_INT >= 31 -> dynamicLightColorScheme(context)
+        useDynamic && !isLight && Build.VERSION.SDK_INT >= 31 -> dynamicDarkColorScheme(context).copy(
+            background = Color.Black,
+            surface = Color(0xFF0E0E12),
+            surfaceContainer = Color(0xFF14141A),
+            surfaceContainerHigh = Color(0xFF1E1E26)
+        )
+        isLight -> expressiveLightColorScheme()
+        else -> AmoledFallbackDark
     }
 
-    fun applySystemBars(activity: Activity, p: Palette) {
-        activity.window.decorView.setBackgroundColor(p.bg)
-        @Suppress("DEPRECATION")
-        run {
-            activity.window.statusBarColor = p.bg
-            activity.window.navigationBarColor = p.bg
-        }
-        if (Build.VERSION.SDK_INT >= 30) {
-            val mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
-                WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-            activity.window.insetsController?.setSystemBarsAppearance(if (p.isDark) 0 else mask, mask)
-            activity.findViewById<View>(android.R.id.content)?.setOnApplyWindowInsetsListener { v, insets ->
-                val bars = insets.getInsets(android.view.WindowInsets.Type.systemBars())
-                v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-                insets
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            val window = (context as? Activity)?.window ?: return@SideEffect
+            if (Build.VERSION.SDK_INT >= 30) {
+                val mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+                    WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+                window.insetsController?.setSystemBarsAppearance(if (isLight) mask else 0, mask)
             }
         }
     }
 
-    fun rippleSurface(fill: Int, radiusPx: Float, rippleColor: Int, strokePx: Int = 0, strokeColor: Int = 0): Drawable {
-        val shape = GradientDrawable().apply {
-            cornerRadius = radiusPx
-            setColor(fill)
-            if (strokePx > 0) setStroke(strokePx, strokeColor)
-        }
-        return RippleDrawable(ColorStateList.valueOf(rippleColor), shape, shape)
-    }
+    MaterialExpressiveTheme(
+        colorScheme = colorScheme,
+        motionScheme = MotionScheme.expressive(),
+        shapes = ExpressiveShapes,
+        content = content
+    )
+}
 
-    fun circleSurface(fill: Int, rippleColor: Int, strokePx: Int = 0, strokeColor: Int = 0): Drawable {
-        val shape = GradientDrawable().apply {
-            shape = GradientDrawable.OVAL
-            setColor(fill)
-            if (strokePx > 0) setStroke(strokePx, strokeColor)
-        }
-        return RippleDrawable(ColorStateList.valueOf(rippleColor), shape, shape)
-    }
-
-    fun dp(context: Context, value: Int): Int =
-        (value * context.resources.displayMetrics.density).toInt()
-
-    fun dpf(context: Context, value: Float): Float =
-        value * context.resources.displayMetrics.density
-
-    fun View.enableExpressivePress(scaleTo: Float = 0.94f) {
-        val interp = OvershootInterpolator(1.6f)
-        setOnTouchListener { v, ev ->
-            when (ev.actionMasked) {
-                MotionEvent.ACTION_DOWN -> {
-                    v.animate().scaleX(scaleTo).scaleY(scaleTo).setDuration(35).start()
-                }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    v.animate().scaleX(1f).scaleY(1f).setDuration(90).setInterpolator(interp).start()
-                }
-            }
-            false
-        }
-    }
-
-    fun haptic(v: View) {
-        v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+fun Modifier.expressivePress(
+    interactionSource: MutableInteractionSource,
+    targetScale: Float = 0.93f
+): Modifier = composed {
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) targetScale else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessHigh
+        ),
+        label = "pressScale"
+    )
+    this.graphicsLayer {
+        scaleX = scale
+        scaleY = scale
     }
 }
