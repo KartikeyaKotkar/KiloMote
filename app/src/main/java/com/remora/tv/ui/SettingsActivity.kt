@@ -168,10 +168,11 @@ class SettingsActivity : Activity() {
         }
 
         section("ABOUT")
+        val ver = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrDefault("1.0.0")
         cardGroup {
             navRow(
                 this,
-                "Remora v${com.remora.tv.BuildConfig.VERSION_NAME}",
+                "Remora v$ver",
                 "Local network only · No ads · No tracking",
                 null
             ) {}

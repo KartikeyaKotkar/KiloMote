@@ -44,13 +44,23 @@ android {
         jvmTarget = '11'
     }
     buildFeatures {
-        buildConfig true
+        buildConfig false
+    }
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+    androidResources {
+        noCompress += []
     }
     packaging {
         resources {
             excludes += [
                 'META-INF/*.version',
                 'META-INF/kotlin-stdlib*.kotlin_module',
+                'META-INF/version-control-info.textproto',
+                'META-INF/com/android/build/gradle/**',
+                'kotlin-tooling-metadata.json',
                 'kotlin/**',
                 'DebugProbesKt.bin'
             ]
