@@ -607,6 +607,28 @@ class WebOsClient(appContext: Context) {
         JSONObject().put("target", url)
     )
 
+    fun watchVolume(listener: (VolumeState) -> Unit): () -> Unit {
+        val active = AtomicBoolean(true)
+        var subId: String? = null
+        Thread {
+            val s = commandSession()
+            if (s.awaitReady(4000) == CmdState.READY && active.get()) {
+                subId = s.subscribe("ssap://audio/getVolume") { frame, _ ->
+                    val p = frame.optJSONObject("payload") ?: return@subscribe
+                    val nested = p.optJSONObject("volumeStatus")
+                    val src = nested ?: p
+                    val vol = src.optInt("volume", -1).takeIf { it >= 0 } ?: return@subscribe
+                    val muted = nested?.optBoolean("muteStatus", false) ?: p.optBoolean("muted", false)
+                    listener(VolumeState(vol, muted))
+                }
+            }
+        }.start()
+        return {
+            active.set(false)
+            subId?.let { sharedCmd?.unsubscribe(it) }
+        }
+    }
+
     companion object {
         private val TV_OWN_OUTPUTS = setOf("tv_speaker", "tv_speaker_bluetooth", "tv_external_speaker")
     }

@@ -56,6 +56,7 @@ class MainActivity : Activity() {
 
     private var stopWatching: (() -> Unit)? = null
     private var stopWatchingFg: (() -> Unit)? = null
+    private var stopWatchingVol: (() -> Unit)? = null
     @Volatile private var tvOn = false
     @Volatile private var screenOff = false
     @Volatile private var currentVol = 20
@@ -105,12 +106,12 @@ class MainActivity : Activity() {
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean = when (keyCode) {
         KeyEvent.KEYCODE_VOLUME_UP -> {
             window.decorView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-            sendKey("VOLUMEUP")
+            stepVolume(+1)
             true
         }
         KeyEvent.KEYCODE_VOLUME_DOWN -> {
             window.decorView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-            sendKey("VOLUMEDOWN")
+            stepVolume(-1)
             true
         }
         else -> super.onKeyDown(keyCode, event)
@@ -132,6 +133,8 @@ class MainActivity : Activity() {
         stopWatching = null
         stopWatchingFg?.invoke()
         stopWatchingFg = null
+        stopWatchingVol?.invoke()
+        stopWatchingVol = null
     }
 
     private fun buildUi() {
@@ -285,12 +288,14 @@ class MainActivity : Activity() {
         bottomToolsRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             addGaps(
-                this, dp(this@MainActivity, 6),
-                textPill("123", p.surface, p.ink, p, 1f, 12f) { numpadOpen = !numpadOpen; syncCenterStage() },
-                textPill("Media", p.surface, p.ink, p, 1f, 12f) { toggleBottomMode(1) },
-                textPill("Colors", p.surface, p.ink, p, 1f, 12f) { toggleBottomMode(2) },
-                textPill("Picture", p.surface, p.ink, p, 1f, 12f) { showPicturePicker() },
-                textPill("Sound", p.surface, p.ink, p, 1f, 12f) { showSoundPicker() }
+                this, dp(this@MainActivity, 5),
+                textPill("123", p.surface, p.ink, p, 0.85f, 11.5f) { numpadOpen = !numpadOpen; syncCenterStage() },
+                textPill("Media", p.surface, p.ink, p, 1f, 11.5f) { toggleBottomMode(1) },
+                textPill("Colors", p.surface, p.ink, p, 1f, 11.5f) { toggleBottomMode(2) },
+                textPill("Picture", p.surface, p.ink, p, 1f, 11.5f) { showPicturePicker() },
+                textPill("Sound", p.surface, p.ink, p, 1f, 11.5f) { showSoundPicker() },
+                textPill("Audio", p.surface, p.ink, p, 1f, 11.5f) { showAudioOutputPicker() },
+                textPill("Msg", p.surface, p.ink, p, 0.85f, 11.5f) { showTvMessageDialog() }
             )
         }
         bottomMediaRow = LinearLayout(this).apply {
@@ -465,9 +470,9 @@ class MainActivity : Activity() {
                     RemoraTheme.haptic(v)
                     if (dragging) onCommit(if (isVol) currentVol else currentBrt)
                     else if (ev.y < h / 2f) {
-                        if (isVol) sendKey("VOLUMEUP") else onCommit((currentBrt + 5).coerceAtMost(100))
+                        if (isVol) stepVolume(+1) else onCommit((currentBrt + 5).coerceAtMost(100))
                     } else {
-                        if (isVol) sendKey("VOLUMEDOWN") else onCommit((currentBrt - 5).coerceAtLeast(0))
+                        if (isVol) stepVolume(-1) else onCommit((currentBrt - 5).coerceAtLeast(0))
                     }
                     true
                 }
@@ -587,7 +592,25 @@ class MainActivity : Activity() {
                     }
                 }
             }
+            stopWatchingVol = client.watchVolume { st ->
+                uiHandler.post {
+                    if (!isFinishing) updateVolumeUi(st.volume)
+                }
+            }
         }.start()
+    }
+
+    private fun stepVolume(delta: Int) {
+        updateVolumeUi((currentVol + delta).coerceIn(0, 100))
+        sendKey(if (delta > 0) "VOLUMEUP" else "VOLUMEDOWN")
+    }
+
+    private fun updateVolumeUi(v: Int) {
+        currentVol = v
+        if (::volText.isInitialized) {
+            volText.text = "VOL\n$v"
+            volFill.level = v * 100
+        }
     }
 
     private fun friendlyAppName(appId: String): String = when {
@@ -638,39 +661,33 @@ class MainActivity : Activity() {
     }
 
     private fun showSoundPicker() {
-        val options = arrayOf(
-            "Audio: TV Speaker",
-            "Audio: HDMI ARC",
-            "Audio: Optical",
-            "Audio: Bluetooth",
-            "Audio: Headphones",
-            "Sound Mode…",
-            "Send Message to TV…"
-        )
-        AlertDialog.Builder(this).setTitle("Sound & TV").setItems(options) { _, i ->
-            when (i) {
-                0 -> Thread { client.changeSoundOutput("tv_speaker") }.start()
-                1 -> Thread { client.changeSoundOutput("external_arc") }.start()
-                2 -> Thread { client.changeSoundOutput("external_optical") }.start()
-                3 -> Thread { client.changeSoundOutput("bt_soundbar") }.start()
-                4 -> Thread { client.changeSoundOutput("headphone") }.start()
-                5 -> {
-                    val modes = arrayOf("aiSoundPlus", "standard", "cinema", "clearVoice", "sports", "music", "game")
-                    AlertDialog.Builder(this).setTitle("Sound Mode").setItems(modes) { _, m ->
-                        Thread { client.setSoundMode(modes[m]) }.start()
-                    }.show()
-                }
-                6 -> {
-                    val input = EditText(this).apply { hint = "Dinner is ready!" }
-                    AlertDialog.Builder(this).setTitle("Send Message to TV").setView(input)
-                        .setPositiveButton("Send") { _, _ ->
-                            val msg = input.text.toString().trim()
-                            if (msg.isNotEmpty()) Thread { client.showToast(msg) }.start()
-                        }
-                        .setNegativeButton("Cancel", null).show()
-                }
-            }
+        val modes = arrayOf("aiSoundPlus", "standard", "cinema", "clearVoice", "sports", "music", "game")
+        AlertDialog.Builder(this).setTitle("Sound Mode").setItems(modes) { _, i ->
+            Thread { client.setSoundMode(modes[i]) }.start()
         }.show()
+    }
+
+    private fun showAudioOutputPicker() {
+        val outputs = arrayOf(
+            "tv_speaker" to "TV Speaker",
+            "external_arc" to "HDMI ARC",
+            "external_optical" to "Optical",
+            "bt_soundbar" to "Bluetooth",
+            "headphone" to "Headphones"
+        )
+        AlertDialog.Builder(this).setTitle("Audio Output").setItems(outputs.map { it.second }.toTypedArray()) { _, i ->
+            Thread { client.changeSoundOutput(outputs[i].first) }.start()
+        }.show()
+    }
+
+    private fun showTvMessageDialog() {
+        val input = EditText(this).apply { hint = "Dinner is ready!" }
+        AlertDialog.Builder(this).setTitle("Send Message to TV").setView(input)
+            .setPositiveButton("Send") { _, _ ->
+                val msg = input.text.toString().trim()
+                if (msg.isNotEmpty()) Thread { client.showToast(msg) }.start()
+            }
+            .setNegativeButton("Cancel", null).show()
     }
 
     private fun showKeyboardDialog() {
