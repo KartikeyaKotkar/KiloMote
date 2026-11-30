@@ -180,7 +180,7 @@ class MainActivity : ComponentActivity() {
                     .fillMaxSize()
                     .systemBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.SpaceBetween
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 // 1. Top Header
                 Row(
@@ -226,26 +226,29 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                // 2. Hero Strip
+                // 2. Hero Strip (M3 Expressive connected pill group)
+                val leftShape = RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp, topEnd = 8.dp, bottomEnd = 8.dp)
+                val midShape = RoundedCornerShape(8.dp)
+                val rightShape = RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp, topEnd = 24.dp, bottomEnd = 24.dp)
                 Row(
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    HeroPill(R.drawable.ic_power, "Power", cs.error, cs.onError, Modifier.weight(1.1f)) {
+                    HeroPill(R.drawable.ic_power, "Power", cs.error, cs.onError, leftShape, Modifier.weight(1.1f)) {
                         haptic()
                         Thread {
                             if (presence is WebOsClient.Presence.On) client.turnOff()
                             else client.sendWakeOnLan()
                         }.start()
                     }
-                    HeroPill(R.drawable.ic_screen_off, "Screen", cs.surfaceContainer, cs.onSurface, Modifier.weight(1f)) {
+                    HeroPill(R.drawable.ic_screen_off, "Screen", cs.surfaceContainer, cs.onSurface, midShape, Modifier.weight(1f)) {
                         haptic()
                         Thread {
                             if (screenOff) client.turnOnScreen() else client.turnOffScreen()
                             screenOff = !screenOff
                         }.start()
                     }
-                    HeroPill(R.drawable.ic_input, "Input", cs.surfaceContainer, cs.onSurface, Modifier.weight(1f)) {
+                    HeroPill(R.drawable.ic_input, "Input", cs.surfaceContainer, cs.onSurface, midShape, Modifier.weight(1f)) {
                         haptic()
                         Thread {
                             val list = client.getExternalInputList()
@@ -255,7 +258,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }.start()
                     }
-                    HeroPill(R.drawable.ic_mute, "Mute", cs.surfaceContainer, cs.onSurface, Modifier.weight(1f)) {
+                    HeroPill(R.drawable.ic_mute, "Mute", cs.surfaceContainer, cs.onSurface, rightShape, Modifier.weight(1f)) {
                         haptic(); sendKey("MUTE")
                     }
                 }
@@ -279,7 +282,7 @@ class MainActivity : ComponentActivity() {
 
                 // 4. Center Cluster: VOL + Google-Style D-Pad / Touchpad / Numpad + BRT/CH
                 Row(
-                    modifier = Modifier.fillMaxWidth().height(228.dp),
+                    modifier = Modifier.fillMaxWidth().weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
@@ -329,15 +332,15 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                // 5. Nav Dock
+                // 5. Nav Dock (M3 Expressive connected pill group)
                 Row(
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    HeroPill(R.drawable.ic_back, "Back", cs.surfaceContainerHigh, cs.onSurface, Modifier.weight(1f)) {
+                    HeroPill(R.drawable.ic_back, "Back", cs.surfaceContainerHigh, cs.onSurface, leftShape, Modifier.weight(1f)) {
                         haptic(); sendKey("BACK")
                     }
-                    HeroPill(R.drawable.ic_home, "Home", cs.surfaceContainerHigh, cs.onSurface, Modifier.weight(1f)) {
+                    HeroPill(R.drawable.ic_home, "Home", cs.surfaceContainerHigh, cs.onSurface, midShape, Modifier.weight(1f)) {
                         haptic(); sendKey("HOME")
                     }
                     HeroPill(
@@ -345,11 +348,12 @@ class MainActivity : ComponentActivity() {
                         if (padMode) "D-Pad" else "Pad",
                         if (padMode) cs.primary else cs.surfaceContainerHigh,
                         if (padMode) cs.onPrimary else cs.primary,
+                        midShape,
                         Modifier.weight(1f)
                     ) {
                         haptic(); padMode = !padMode; numpadOpen = false
                     }
-                    HeroPill(R.drawable.ic_keyboard, "Type", cs.surfaceContainerHigh, cs.onSurface, Modifier.weight(1f)) {
+                    HeroPill(R.drawable.ic_keyboard, "Type", cs.surfaceContainerHigh, cs.onSurface, rightShape, Modifier.weight(1f)) {
                         haptic(); activeSheet = Sheet.KEYBOARD
                     }
                 }
@@ -517,12 +521,20 @@ class MainActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun HeroPill(iconRes: Int, label: String, bg: Color, fg: Color, modifier: Modifier, onClick: () -> Unit) {
+    private fun HeroPill(
+        iconRes: Int,
+        label: String,
+        bg: Color,
+        fg: Color,
+        shape: RoundedCornerShape = RoundedCornerShape(20.dp),
+        modifier: Modifier,
+        onClick: () -> Unit
+    ) {
         val src = remember { MutableInteractionSource() }
         Surface(
             onClick = onClick,
             interactionSource = src,
-            shape = RoundedCornerShape(20.dp),
+            shape = shape,
             color = bg,
             modifier = modifier.fillMaxHeight().expressivePress(src)
         ) {
@@ -578,7 +590,7 @@ class MainActivity : ComponentActivity() {
 
         Box(
             modifier = Modifier
-                .size(224.dp)
+                .size(244.dp)
                 .clip(CircleShape)
                 .background(cs.surfaceContainer)
                 .border(1.dp, cs.outlineVariant.copy(alpha = 0.25f), CircleShape)
@@ -631,7 +643,7 @@ class MainActivity : ComponentActivity() {
         val cs = MaterialTheme.colorScheme
         Box(
             modifier = Modifier
-                .size(224.dp)
+                .size(244.dp)
                 .clip(CircleShape)
                 .background(cs.surfaceContainer)
                 .border(1.dp, cs.primary.copy(alpha = 0.6f), CircleShape)
@@ -702,8 +714,8 @@ class MainActivity : ComponentActivity() {
 
         Box(
             modifier = Modifier
-                .width(52.dp)
-                .height(224.dp)
+                .width(56.dp)
+                .height(244.dp)
                 .clip(RoundedCornerShape(26.dp))
                 .background(trackColor)
                 .pointerInput(Unit) {
@@ -747,7 +759,7 @@ class MainActivity : ComponentActivity() {
         Surface(
             shape = RoundedCornerShape(26.dp),
             color = bg,
-            modifier = Modifier.width(52.dp).height(224.dp)
+            modifier = Modifier.width(56.dp).height(244.dp)
         ) {
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f).fillMaxWidth().clickable { onStep(true) }, contentAlignment = Alignment.Center) {
