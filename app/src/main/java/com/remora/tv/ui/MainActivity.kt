@@ -17,6 +17,8 @@ import android.os.Looper
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
@@ -53,6 +55,7 @@ class MainActivity : Activity() {
     ) { r -> Thread(r, "remora-key").apply { isDaemon = true } }.apply { allowCoreThreadTimeOut(true) }
 
     private var stopWatching: (() -> Unit)? = null
+    private var stopWatchingFg: (() -> Unit)? = null
     @Volatile private var tvOn = false
     @Volatile private var screenOff = false
     @Volatile private var currentVol = 20
@@ -62,6 +65,7 @@ class MainActivity : Activity() {
     private var bottomMode = 0 // 0 = tools, 1 = media, 2 = colors
 
     private lateinit var statusDot: View
+    private lateinit var tvTitleText: TextView
     private lateinit var volText: TextView
     private lateinit var volFill: ClipDrawable
     private lateinit var brtText: TextView
@@ -82,6 +86,34 @@ class MainActivity : Activity() {
         }
         padMode = prefs.getBoolean("touchpad_instead_of_dpad", false)
         buildUi()
+        handleShareIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleShareIntent(intent)
+    }
+
+    private fun handleShareIntent(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_SEND || intent.type != "text/plain") return
+        val raw = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return
+        val url = Regex("https?://\\S+").find(raw)?.value ?: return
+        Toast.makeText(this, "Opening on TV…", Toast.LENGTH_SHORT).show()
+        Thread { client.openUrl(url) }.start()
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean = when (keyCode) {
+        KeyEvent.KEYCODE_VOLUME_UP -> {
+            window.decorView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            sendKey("VOLUMEUP")
+            true
+        }
+        KeyEvent.KEYCODE_VOLUME_DOWN -> {
+            window.decorView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            sendKey("VOLUMEDOWN")
+            true
+        }
+        else -> super.onKeyDown(keyCode, event)
     }
 
     override fun onResume() {
@@ -98,6 +130,8 @@ class MainActivity : Activity() {
         holds.clear()
         stopWatching?.invoke()
         stopWatching = null
+        stopWatchingFg?.invoke()
+        stopWatchingFg = null
     }
 
     private fun buildUi() {
@@ -130,10 +164,12 @@ class MainActivity : Activity() {
             }
         }
         tvChip.addView(statusDot)
-        tvChip.addView(TextView(this).apply {
+        tvTitleText = TextView(this).apply {
             text = "${TvStore.activeName(prefs)} ▾"
             textSize = 14f; typeface = Typeface.create("sans-serif-medium", Typeface.BOLD); setTextColor(p.ink)
-        })
+            maxLines = 1
+        }
+        tvChip.addView(tvTitleText)
         val gearBtn = ImageView(this).apply {
             setImageResource(R.drawable.ic_settings); imageTintList = ColorStateList.valueOf(p.ink)
             val pad = dp(this@MainActivity, 9)
@@ -543,7 +579,25 @@ class MainActivity : Activity() {
                 }
             }
             stopWatching = client.watchPower { live -> uiHandler.post { if (!isFinishing) updatePresenceUi(live, p) } }
+            stopWatchingFg = client.watchForegroundApp { appId ->
+                uiHandler.post {
+                    if (!isFinishing && ::tvTitleText.isInitialized) {
+                        val base = TvStore.activeName(prefs)
+                        tvTitleText.text = if (appId != null) "$base · ${friendlyAppName(appId)} ▾" else "$base ▾"
+                    }
+                }
+            }
         }.start()
+    }
+
+    private fun friendlyAppName(appId: String): String = when {
+        appId.contains("youtube", true) -> "YouTube"
+        appId.contains("netflix", true) -> "Netflix"
+        appId.contains("amazon", true) -> "Prime"
+        appId.contains("disney", true) -> "Disney+"
+        appId.contains("livetv", true) -> "Live TV"
+        appId.contains("hdmi", true) -> appId.substringAfterLast('.').uppercase()
+        else -> appId.substringAfterLast('.').replaceFirstChar { it.uppercase() }
     }
 
     private fun updatePresenceUi(presence: WebOsClient.Presence, p: Palette) {
@@ -584,9 +638,38 @@ class MainActivity : Activity() {
     }
 
     private fun showSoundPicker() {
-        val modes = arrayOf("aiSoundPlus", "standard", "cinema", "clearVoice", "sports", "music", "game")
-        AlertDialog.Builder(this).setTitle("Sound Mode").setItems(modes) { _, i ->
-            Thread { client.setSoundMode(modes[i]) }.start()
+        val options = arrayOf(
+            "Audio: TV Speaker",
+            "Audio: HDMI ARC",
+            "Audio: Optical",
+            "Audio: Bluetooth",
+            "Audio: Headphones",
+            "Sound Mode…",
+            "Send Message to TV…"
+        )
+        AlertDialog.Builder(this).setTitle("Sound & TV").setItems(options) { _, i ->
+            when (i) {
+                0 -> Thread { client.changeSoundOutput("tv_speaker") }.start()
+                1 -> Thread { client.changeSoundOutput("external_arc") }.start()
+                2 -> Thread { client.changeSoundOutput("external_optical") }.start()
+                3 -> Thread { client.changeSoundOutput("bt_soundbar") }.start()
+                4 -> Thread { client.changeSoundOutput("headphone") }.start()
+                5 -> {
+                    val modes = arrayOf("aiSoundPlus", "standard", "cinema", "clearVoice", "sports", "music", "game")
+                    AlertDialog.Builder(this).setTitle("Sound Mode").setItems(modes) { _, m ->
+                        Thread { client.setSoundMode(modes[m]) }.start()
+                    }.show()
+                }
+                6 -> {
+                    val input = EditText(this).apply { hint = "Dinner is ready!" }
+                    AlertDialog.Builder(this).setTitle("Send Message to TV").setView(input)
+                        .setPositiveButton("Send") { _, _ ->
+                            val msg = input.text.toString().trim()
+                            if (msg.isNotEmpty()) Thread { client.showToast(msg) }.start()
+                        }
+                        .setNegativeButton("Cancel", null).show()
+                }
+            }
         }.show()
     }
 

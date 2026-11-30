@@ -573,6 +573,40 @@ class WebOsClient(appContext: Context) {
 
     fun sendEnterKey() = execute("ssap://com.webos.service.ime/sendEnterKey")
 
+    fun watchForegroundApp(listener: (String?) -> Unit): () -> Unit {
+        val active = AtomicBoolean(true)
+        var subId: String? = null
+        Thread {
+            val s = commandSession()
+            if (s.awaitReady(4000) == CmdState.READY && active.get()) {
+                subId = s.subscribe("ssap://com.webos.applicationManager/getForegroundAppInfo") { frame, _ ->
+                    val p = frame.optJSONObject("payload")
+                    val appId = p?.optString("appId")?.takeIf { it.isNotEmpty() }
+                    listener(appId)
+                }
+            }
+        }.start()
+        return {
+            active.set(false)
+            subId?.let { sharedCmd?.unsubscribe(it) }
+        }
+    }
+
+    fun changeSoundOutput(output: String) = execute(
+        "ssap://audio/changeSoundOutput",
+        JSONObject().put("output", output)
+    )
+
+    fun showToast(message: String) = execute(
+        "ssap://system.notifications/createToast",
+        JSONObject().put("message", message)
+    )
+
+    fun openUrl(url: String) = execute(
+        "ssap://system.launcher/open",
+        JSONObject().put("target", url)
+    )
+
     companion object {
         private val TV_OWN_OUTPUTS = setOf("tv_speaker", "tv_speaker_bluetooth", "tv_external_speaker")
     }
