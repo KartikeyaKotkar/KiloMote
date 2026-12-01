@@ -2,6 +2,12 @@
 
 An ultra-lightweight (**80 KB** APK / **155 KB** AAB), zero-dependency Android remote for LG webOS TVs. Built on the raw Android SDK with a custom RFC 6455 WebSocket client (`MiniWebSocket`) and Material 3 Expressive styling.
 
+## Screenshots
+
+| D-pad · Dark theme | Touchpad · Light theme |
+| :---: | :---: |
+| [<img src="docs/screenshots/dpad.png" width="240" alt="Remora’s directional pad between the volume and brightness sliders">](docs/screenshots/dpad.png) | [<img src="docs/screenshots/touchpad.png" width="240" alt="Remora’s circular touchpad with swipe and tap controls">](docs/screenshots/touchpad.png) |
+
 ## Highlights
 
 - **80 KB Release APK**: Zero external runtime libraries (`OkHttp`, `AppCompat`, `Billing`, and `AndroidX` omitted on `main`).
