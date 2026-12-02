@@ -1,0 +1,1 @@
+Lightweight Wi-Fi remote for LG webOS TVs with a touchpad and app shortcuts.

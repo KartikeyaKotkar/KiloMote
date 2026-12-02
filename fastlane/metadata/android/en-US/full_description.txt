@@ -1,0 +1,5 @@
+Control your LG webOS TV from your Android phone over your local network. Turn on the TV, connect your phone to the same network, and accept the pairing prompt on the TV. You can also enter the TV’s IP address manually.
+
+Navigate with the directional pad or swipe on the touchpad. Adjust TV volume with your phone’s volume buttons, type into a focused TV text field, or launch a favorite TV app from a shortcut. Save multiple TVs and switch between them from the remote.
+
+KiloMote is an independent app. It is not affiliated with, endorsed by, or sponsored by LG Electronics Inc. LG and webOS are trademarks of LG Electronics Inc. and are used to describe TV compatibility.

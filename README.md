@@ -1,12 +1,12 @@
-# <img src="docs/remora-logo.svg" width="44" height="44" alt=""> Remora
+# <img src="docs/kilomote-logo.svg" width="44" height="44" alt=""> KiloMote: Remote for LG TV
 
-Remora is a lightweight Android remote for LG webOS TVs. The release APK on `main` measures about **74 KiB**. Navigate by touch or D-pad, adjust volume with the phone’s hardware keys, and switch between saved TVs. Requires Android 8.0 or later.
+KiloMote is a lightweight Android remote for LG webOS TVs. The release APK on `main` measures about **74 KiB**. Navigate by touch or D-pad, adjust volume with the phone’s hardware keys, and switch between saved TVs. Requires Android 8.0 or later.
 
 ## Screenshots
 
 | D-pad · Dark theme | Touchpad · Light theme |
 | :---: | :---: |
-| [<img src="docs/screenshots/dpad.png" width="240" alt="Remora’s directional pad between the volume and brightness sliders">](docs/screenshots/dpad.png) | [<img src="docs/screenshots/touchpad.png" width="240" alt="Remora’s circular touchpad with swipe and tap controls">](docs/screenshots/touchpad.png) |
+| [<img src="docs/screenshots/dpad.png" width="240" alt="KiloMote’s directional pad between the volume and brightness sliders">](docs/screenshots/dpad.png) | [<img src="docs/screenshots/touchpad.png" width="240" alt="KiloMote’s circular touchpad with swipe and tap controls">](docs/screenshots/touchpad.png) |
 
 [View the redesigned remote preview](docs/remote-preview.png)
 
@@ -14,7 +14,7 @@ Remora is a lightweight Android remote for LG webOS TVs. The release APK on `mai
 ## Pair your first TV
 
 1. Turn on the TV and connect your phone to the same local network. The TV can use Wi-Fi or Ethernet.
-2. Open Remora and tap your TV in the discovery list. If it does not appear, tap **Enter IP** and use the address shown in the TV’s network settings.
+2. Open KiloMote and tap your TV in the discovery list. If it does not appear, tap **Enter IP** and use the address shown in the TV’s network settings.
 3. Accept the pairing prompt on the TV, then give it a name on your phone.
 
 To pair another set, open **Settings → Saved TVs → Add a TV**. Tap the TV name at the top of the remote to switch sets.
@@ -29,9 +29,9 @@ To pair another set, open **Settings → Saved TVs → Add a TV**. Tap the TV na
 | **Type**, **Msg TV** | Type into a focused TV text field or display a message on screen. |
 | App shortcuts | Choose up to eight TV apps in Settings for one-tap launch. |
 
-The Android share menu can send a web link to the TV. Home-screen widgets provide power, screen-off, and app shortcuts. The Quick Settings tile controls power. For Wake-on-LAN, the TV must support network wake and Remora needs its MAC address, editable under **Settings → Saved TVs**.
+The Android share menu can send a web link to the TV. Home-screen widgets provide power, screen-off, and app shortcuts. The Quick Settings tile controls power. For Wake-on-LAN, the TV must support network wake and KiloMote needs its MAC address, editable under **Settings → Saved TVs**.
 
-Remora stores pairing details on your phone and communicates with your TV over the local network. [Privacy policy](docs/privacy.html)
+KiloMote stores pairing details on your phone and communicates with your TV over the local network. [Privacy policy](docs/privacy.html)
 
 ## Build and test
 
@@ -47,9 +47,9 @@ For a release APK and Android App Bundle, run `./gradlew assembleRelease bundleR
 
 ## Source
 
-The `main` branch uses Android platform views and a Kotlin WebSocket client. The alternate implementation uses Jetpack Compose Material 3. [Compose branch](https://github.com/KartikeyaKotkar/Remora/tree/compose-m3)
+The `main` branch uses Android platform views and a Kotlin WebSocket client. The alternate implementation uses Jetpack Compose Material 3. [Compose branch](../../tree/compose-m3)
 
-- [UI](app/src/main/java/com/remora/tv/ui) contains the remote, discovery, settings, and saved-TV screens.
-- [Networking](app/src/main/java/com/remora/tv/net) handles discovery, pairing, commands, and live TV state.
-- [Protocol tests](app/src/test/java/com/remora/tv/net) cover WebSocket framing and remote command state.
+- [UI](app/src/main/java/com/kilomote/tv/ui) contains the remote, discovery, settings, and saved-TV screens.
+- [Networking](app/src/main/java/com/kilomote/tv/net) handles discovery, pairing, commands, and live TV state.
+- [Protocol tests](app/src/test/java/com/kilomote/tv/net) cover WebSocket framing and remote command state.
 - [Android CI](.github/workflows/ci.yml) defines the test, packaging, and tagged-release steps.
