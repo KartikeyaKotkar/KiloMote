@@ -2,7 +2,14 @@
 
 Remora is a lightweight Android remote for LG webOS TVs. The release APK on `main` measures about **74 KiB**. Navigate by touch or D-pad, adjust volume with the phone’s hardware keys, and switch between saved TVs. Requires Android 8.0 or later.
 
-<img align="right" src="docs/remote-preview.png" width="210" alt="Remote design preview showing the TV selector, volume and brightness sliders, directional pad, and shortcut buttons">
+## Screenshots
+
+| D-pad · Dark theme | Touchpad · Light theme |
+| :---: | :---: |
+| [<img src="docs/screenshots/dpad.png" width="240" alt="Remora’s directional pad between the volume and brightness sliders">](docs/screenshots/dpad.png) | [<img src="docs/screenshots/touchpad.png" width="240" alt="Remora’s circular touchpad with swipe and tap controls">](docs/screenshots/touchpad.png) |
+
+[View the redesigned remote preview](docs/remote-preview.png)
+
 
 ## Pair your first TV
 
@@ -21,8 +28,6 @@ To pair another set, open **Settings → Saved TVs → Add a TV**. Tap the TV na
 | **123**, **Media**, **Colors** | Open number keys, playback controls, or the four color keys. |
 | **Type**, **Msg TV** | Type into a focused TV text field or display a message on screen. |
 | App shortcuts | Choose up to eight TV apps in Settings for one-tap launch. |
-
-<br clear="all">
 
 The Android share menu can send a web link to the TV. Home-screen widgets provide power, screen-off, and app shortcuts. The Quick Settings tile controls power. For Wake-on-LAN, the TV must support network wake and Remora needs its MAC address, editable under **Settings → Saved TVs**.
 
