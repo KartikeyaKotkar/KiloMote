@@ -1,4 +1,4 @@
-package com.remora.tv.net
+package com.kilomote.tv.net
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

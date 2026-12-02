@@ -1,4 +1,4 @@
-package com.remora.tv.net
+package com.kilomote.tv.net
 
 import android.content.Context
 import android.net.Network
@@ -84,7 +84,7 @@ object TvDiscovery {
 
     private fun ssdpScan(context: Context, network: Network?, out: MutableSet<String>) {
         val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
-        val lock = wm.createMulticastLock("remora_ssdp").also { it.acquire() }
+        val lock = wm.createMulticastLock("kilomote_ssdp").also { it.acquire() }
         try {
             val socket = DatagramSocket().apply { soTimeout = 500 }
             network?.bindSocket(socket)
@@ -103,7 +103,7 @@ object TvDiscovery {
 
     private fun ssdpScanFrom(context: Context, local: Inet4Address, out: MutableSet<String>) {
         val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
-        val lock = wm.createMulticastLock("remora_ssdp_tether").also { it.acquire() }
+        val lock = wm.createMulticastLock("kilomote_ssdp_tether").also { it.acquire() }
         try {
             val socket = MulticastSocket(null).apply {
                 soTimeout = 500

@@ -1,4 +1,4 @@
-package com.remora.tv.net
+package com.kilomote.tv.net
 
 import android.content.Context
 import android.net.ConnectivityManager

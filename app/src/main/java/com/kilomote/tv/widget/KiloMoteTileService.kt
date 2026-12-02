@@ -1,15 +1,15 @@
-package com.remora.tv.widget
+package com.kilomote.tv.widget
 
 import android.content.Context
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
-import com.remora.tv.R
-import com.remora.tv.data.TvStore
-import com.remora.tv.net.WebOsClient
+import com.kilomote.tv.R
+import com.kilomote.tv.data.TvStore
+import com.kilomote.tv.net.WebOsClient
 
-class RemoraTileService : TileService() {
+class KiloMoteTileService : TileService() {
 
     override fun onStartListening() {
         super.onStartListening()

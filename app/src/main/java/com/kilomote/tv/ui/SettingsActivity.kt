@@ -1,4 +1,4 @@
-package com.remora.tv.ui
+package com.kilomote.tv.ui
 
 import android.app.Activity
 import android.app.AlertDialog
@@ -13,12 +13,12 @@ import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
-import com.remora.tv.data.AppShortcuts
-import com.remora.tv.data.TvStore
-import com.remora.tv.net.WebOsClient
-import com.remora.tv.ui.RemoraTheme.dp
-import com.remora.tv.ui.RemoraTheme.dpf
-import com.remora.tv.ui.RemoraTheme.enableExpressivePress
+import com.kilomote.tv.data.AppShortcuts
+import com.kilomote.tv.data.TvStore
+import com.kilomote.tv.net.WebOsClient
+import com.kilomote.tv.ui.KiloMoteTheme.dp
+import com.kilomote.tv.ui.KiloMoteTheme.dpf
+import com.kilomote.tv.ui.KiloMoteTheme.enableExpressivePress
 
 class SettingsActivity : Activity() {
 
@@ -31,8 +31,8 @@ class SettingsActivity : Activity() {
     }
 
     private fun render() {
-        val p = RemoraTheme.palette(this)
-        RemoraTheme.applySystemBars(this, p)
+        val p = KiloMoteTheme.palette(this)
+        KiloMoteTheme.applySystemBars(this, p)
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -40,7 +40,7 @@ class SettingsActivity : Activity() {
             setPadding(dp(this@SettingsActivity, 18), dp(this@SettingsActivity, 16), dp(this@SettingsActivity, 18), dp(this@SettingsActivity, 24))
         }
 
-        root.addView(RemoraTheme.heading(this, "Settings", p))
+        root.addView(KiloMoteTheme.heading(this, "Settings", p))
 
         fun section(title: String) {
             root.addView(TextView(this).apply {
@@ -53,7 +53,7 @@ class SettingsActivity : Activity() {
         fun cardGroup(build: LinearLayout.() -> Unit) {
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                background = RemoraTheme.rippleSurface(p.surface, dpf(this@SettingsActivity, 20f), p.border)
+                background = KiloMoteTheme.rippleSurface(p.surface, dpf(this@SettingsActivity, 20f), p.border)
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             }
             card.build()
@@ -93,7 +93,7 @@ class SettingsActivity : Activity() {
                 orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(this@SettingsActivity, 16), dp(this@SettingsActivity, 14), dp(this@SettingsActivity, 16), dp(this@SettingsActivity, 14))
                 enableExpressivePress(0.98f)
-                setOnClickListener { RemoraTheme.haptic(it); onClick() }
+                setOnClickListener { KiloMoteTheme.haptic(it); onClick() }
             }
             val col = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -143,14 +143,14 @@ class SettingsActivity : Activity() {
 
         section("Appearance")
         cardGroup {
-            toggleRow(this, "Light Theme", "Off = AMOLED Black · On = Light", prefs.getBoolean(RemoraTheme.PREF_LIGHT, false)) {
-                prefs.edit().putBoolean(RemoraTheme.PREF_LIGHT, it).apply()
+            toggleRow(this, "Light Theme", "Off = AMOLED Black · On = Light", prefs.getBoolean(KiloMoteTheme.PREF_LIGHT, false)) {
+                prefs.edit().putBoolean(KiloMoteTheme.PREF_LIGHT, it).apply()
                 recreate()
             }
             if (Build.VERSION.SDK_INT >= 31) {
                 addView(divider())
-                toggleRow(this, "Dynamic M3 Color", "Match wallpaper accent", prefs.getBoolean(RemoraTheme.PREF_DYNAMIC, true)) {
-                    prefs.edit().putBoolean(RemoraTheme.PREF_DYNAMIC, it).apply()
+                toggleRow(this, "Dynamic M3 Color", "Match wallpaper accent", prefs.getBoolean(KiloMoteTheme.PREF_DYNAMIC, true)) {
+                    prefs.edit().putBoolean(KiloMoteTheme.PREF_DYNAMIC, it).apply()
                     recreate()
                 }
             }
@@ -161,8 +161,8 @@ class SettingsActivity : Activity() {
         cardGroup {
             navRow(
                 this,
-                "Remora v$ver",
-                "Local network only · No ads · No tracking",
+                "KiloMote v$ver",
+                "Local network only · No ads · No tracking\n\nKiloMote is independent of LG Electronics. LG and webOS are trademarks of LG Electronics.",
                 null
             ) {}
         }

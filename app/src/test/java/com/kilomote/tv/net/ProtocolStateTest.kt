@@ -1,4 +1,4 @@
-package com.remora.tv.net
+package com.kilomote.tv.net
 
 import org.json.JSONObject
 import org.junit.Assert.assertEquals

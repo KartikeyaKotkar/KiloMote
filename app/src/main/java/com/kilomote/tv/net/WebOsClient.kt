@@ -1,7 +1,7 @@
-package com.remora.tv.net
+package com.kilomote.tv.net
 
 import android.content.Context
-import com.remora.tv.data.TvStore
+import com.kilomote.tv.data.TvStore
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.DatagramPacket

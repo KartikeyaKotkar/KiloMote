@@ -1,4 +1,4 @@
-package com.remora.tv.widget
+package com.kilomote.tv.widget
 
 import android.app.Activity
 import android.app.AlertDialog
@@ -9,9 +9,9 @@ import android.os.Bundle
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.widget.Toast
-import com.remora.tv.data.AppShortcuts
-import com.remora.tv.net.WebOsClient
-import com.remora.tv.ui.RemoraTheme
+import com.kilomote.tv.data.AppShortcuts
+import com.kilomote.tv.net.WebOsClient
+import com.kilomote.tv.ui.KiloMoteTheme
 
 private fun vibrateBrief(context: Context) {
     context.getSystemService(Vibrator::class.java)
@@ -75,7 +75,7 @@ class AppShortcutConfigActivity : Activity() {
             finish()
             return
         }
-        RemoraTheme.applySystemBars(this, RemoraTheme.palette(this))
+        KiloMoteTheme.applySystemBars(this, KiloMoteTheme.palette(this))
         AlertDialog.Builder(this)
             .setTitle("Choose Shortcut")
             .setItems(shortcuts.map { it.label }.toTypedArray()) { _, i ->

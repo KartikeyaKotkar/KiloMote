@@ -1,4 +1,4 @@
-package com.remora.tv.ui
+package com.kilomote.tv.ui
 
 import android.app.Activity
 import android.app.AlertDialog
@@ -30,15 +30,15 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import com.remora.tv.R
-import com.remora.tv.data.AppShortcuts
-import com.remora.tv.data.TvStore
-import com.remora.tv.net.HoldTracker
-import com.remora.tv.net.KeyFailGate
-import com.remora.tv.net.WebOsClient
-import com.remora.tv.ui.RemoraTheme.dp
-import com.remora.tv.ui.RemoraTheme.dpf
-import com.remora.tv.ui.RemoraTheme.enableExpressivePress
+import com.kilomote.tv.R
+import com.kilomote.tv.data.AppShortcuts
+import com.kilomote.tv.data.TvStore
+import com.kilomote.tv.net.HoldTracker
+import com.kilomote.tv.net.KeyFailGate
+import com.kilomote.tv.net.WebOsClient
+import com.kilomote.tv.ui.KiloMoteTheme.dp
+import com.kilomote.tv.ui.KiloMoteTheme.dpf
+import com.kilomote.tv.ui.KiloMoteTheme.enableExpressivePress
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
@@ -53,7 +53,7 @@ class MainActivity : Activity() {
     private val holds = HoldTracker()
     private val keyExecutor = ThreadPoolExecutor(
         1, 1, 10L, TimeUnit.SECONDS, LinkedBlockingQueue()
-    ) { r -> Thread(r, "remora-key").apply { isDaemon = true } }.apply { allowCoreThreadTimeOut(true) }
+    ) { r -> Thread(r, "kilomote-key").apply { isDaemon = true } }.apply { allowCoreThreadTimeOut(true) }
     private val pointerExecutor = ThreadPoolExecutor(
         1, 1, 10L, TimeUnit.SECONDS, LinkedBlockingQueue(16),
         ThreadPoolExecutor.DiscardOldestPolicy()
@@ -141,8 +141,8 @@ class MainActivity : Activity() {
     }
 
     private fun buildUi() {
-        val p = RemoraTheme.palette(this)
-        RemoraTheme.applySystemBars(this, p)
+        val p = KiloMoteTheme.palette(this)
+        KiloMoteTheme.applySystemBars(this, p)
 
         val mainCol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -157,11 +157,11 @@ class MainActivity : Activity() {
         }
         val tvChip = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            background = RemoraTheme.rippleSurface(p.surface, dpf(this@MainActivity, 22f), p.border)
+            background = KiloMoteTheme.rippleSurface(p.surface, dpf(this@MainActivity, 22f), p.border)
             setPadding(dp(this@MainActivity, 14), 0, dp(this@MainActivity, 16), 0)
             layoutParams = LinearLayout.LayoutParams(0, dp(context, 48), 1f)
             enableExpressivePress()
-            setOnClickListener { RemoraTheme.haptic(it); showTvSwitcher() }
+            setOnClickListener { KiloMoteTheme.haptic(it); showTvSwitcher() }
         }
         statusDot = View(this).apply {
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(p.inkMuted) }
@@ -182,10 +182,10 @@ class MainActivity : Activity() {
             setImageResource(R.drawable.ic_settings); imageTintList = ColorStateList.valueOf(p.ink)
             val pad = dp(this@MainActivity, 10)
             setPadding(pad, pad, pad, pad)
-            background = RemoraTheme.circleSurface(p.surface, p.border)
+            background = KiloMoteTheme.circleSurface(p.surface, p.border)
             layoutParams = LinearLayout.LayoutParams(dp(context, 48), dp(context, 48)).apply { marginStart = dp(context, 8) }
             enableExpressivePress()
-            setOnClickListener { RemoraTheme.haptic(it); startActivity(Intent(this@MainActivity, SettingsActivity::class.java)) }
+            setOnClickListener { KiloMoteTheme.haptic(it); startActivity(Intent(this@MainActivity, SettingsActivity::class.java)) }
         }
         topBar.addView(tvChip)
         topBar.addView(gearBtn)
@@ -310,7 +310,7 @@ class MainActivity : Activity() {
                         if (idx > 0) marginStart = dp(this@MainActivity, 4)
                     }
                     enableExpressivePress()
-                    setOnClickListener { RemoraTheme.haptic(it); action() }
+                    setOnClickListener { KiloMoteTheme.haptic(it); action() }
                 }
                 addView(btn)
             }
@@ -366,7 +366,7 @@ class MainActivity : Activity() {
     }
 
     private fun keySurface(fill: Int, p: Palette) =
-        RemoraTheme.rippleSurface(fill, dpf(this, 10f), p.border)
+        KiloMoteTheme.rippleSurface(fill, dpf(this, 10f), p.border)
 
     private fun syncCenterStage(p: Palette) {
         dpadCircle.visibility = if (!padMode && !numpadOpen) View.VISIBLE else View.GONE
@@ -392,7 +392,7 @@ class MainActivity : Activity() {
 
     private fun buildGoogleStyleDpad(p: Palette): View {
         val ring = FrameLayout(this).apply {
-            background = RemoraTheme.circleSurface(p.surface, p.border, dp(this@MainActivity, 1), p.border)
+            background = KiloMoteTheme.circleSurface(p.surface, p.border, dp(this@MainActivity, 1), p.border)
         }
         fun chevron(rot: Float, key: String, grav: Int): ImageView = ImageView(this).apply {
             setImageResource(R.drawable.ic_back)
@@ -405,7 +405,7 @@ class MainActivity : Activity() {
             layoutParams = FrameLayout.LayoutParams(dp(context, 52), dp(context, 52), grav)
             setOnTouchListener { v, ev ->
                 when (ev.actionMasked) {
-                    MotionEvent.ACTION_DOWN -> { RemoraTheme.haptic(v); holds.begin(key); sendKey(key); scheduleRepeat(key) }
+                    MotionEvent.ACTION_DOWN -> { KiloMoteTheme.haptic(v); holds.begin(key); sendKey(key); scheduleRepeat(key) }
                     MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> holds.end(key)
                 }
                 true
@@ -422,10 +422,10 @@ class MainActivity : Activity() {
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             gravity = Gravity.CENTER
             setTextColor(p.onAccent)
-            background = RemoraTheme.circleSurface(p.accent, p.border)
+            background = KiloMoteTheme.circleSurface(p.accent, p.border)
             layoutParams = FrameLayout.LayoutParams(dp(context, 72), dp(context, 72), Gravity.CENTER)
             enableExpressivePress(0.91f)
-            setOnClickListener { RemoraTheme.haptic(it); sendKey("ENTER") }
+            setOnClickListener { KiloMoteTheme.haptic(it); sendKey("ENTER") }
         }
         ring.addView(okCenter)
         return ring
@@ -436,7 +436,7 @@ class MainActivity : Activity() {
         return TextView(this).apply {
             text = "Touchpad\nSwipe · Tap to click"
             textSize = 13f; gravity = Gravity.CENTER; setTextColor(p.inkMuted)
-            background = RemoraTheme.circleSurface(p.surface, p.border, dp(this@MainActivity, 1), p.accent)
+            background = KiloMoteTheme.circleSurface(p.surface, p.border, dp(this@MainActivity, 1), p.accent)
             setOnTouchListener { v, ev ->
                 when (ev.actionMasked) {
                     MotionEvent.ACTION_DOWN -> { v.parent.requestDisallowInterceptTouchEvent(true); lx = ev.x; ly = ev.y; mv = false }
@@ -448,7 +448,7 @@ class MainActivity : Activity() {
                         }
                     }
                     MotionEvent.ACTION_UP -> if (!mv) {
-                        RemoraTheme.haptic(v)
+                        KiloMoteTheme.haptic(v)
                         pointerExecutor.execute { client.pointerClick() }
                     }
                 }
@@ -460,7 +460,7 @@ class MainActivity : Activity() {
     private fun buildCompactNumpad(p: Palette): View {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-            background = RemoraTheme.rippleSurface(p.surface, dpf(this@MainActivity, 28f), p.border)
+            background = KiloMoteTheme.rippleSurface(p.surface, dpf(this@MainActivity, 28f), p.border)
             setPadding(dp(this@MainActivity, 10), dp(this@MainActivity, 10), dp(this@MainActivity, 10), dp(this@MainActivity, 10))
         }
         fun k(label: String, key: String = label) = textPill(label, p.surfaceHigh, p.ink, p, 1f, 14f) { sendKey(key) }
@@ -531,7 +531,7 @@ class MainActivity : Activity() {
                     true
                 }
                 MotionEvent.ACTION_UP -> {
-                    RemoraTheme.haptic(v)
+                    KiloMoteTheme.haptic(v)
                     if (dragging) onCommit(if (isVol) currentVol else currentBrt)
                     else if (ev.y < h / 2f) {
                         if (isVol) stepVolume(+1) else onCommit((currentBrt + 5).coerceAtMost(100))
@@ -548,17 +548,17 @@ class MainActivity : Activity() {
 
     private fun buildChannelPill(p: Palette): View = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        background = RemoraTheme.rippleSurface(p.surface, dpf(this@MainActivity, 28f), p.border)
+        background = KiloMoteTheme.rippleSurface(p.surface, dpf(this@MainActivity, 28f), p.border)
         layoutParams = LinearLayout.LayoutParams(dp(context, 48), dp(context, 252))
         addView(TextView(this@MainActivity).apply {
             text = "CH\n▲"; textSize = 13f; gravity = Gravity.CENTER; setTextColor(p.ink)
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
-            setOnClickListener { RemoraTheme.haptic(it); sendKey("CHANNELUP") }
+            setOnClickListener { KiloMoteTheme.haptic(it); sendKey("CHANNELUP") }
         })
         addView(TextView(this@MainActivity).apply {
             text = "▼\nCH"; textSize = 13f; gravity = Gravity.CENTER; setTextColor(p.ink)
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
-            setOnClickListener { RemoraTheme.haptic(it); sendKey("CHANNELDOWN") }
+            setOnClickListener { KiloMoteTheme.haptic(it); sendKey("CHANNELDOWN") }
         })
     }
 
@@ -576,7 +576,7 @@ class MainActivity : Activity() {
             background = bgDrawable
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, weight)
             enableExpressivePress()
-            setOnClickListener { RemoraTheme.haptic(it); onTap() }
+            setOnClickListener { KiloMoteTheme.haptic(it); onTap() }
             addView(ImageView(this@MainActivity).apply {
                 setImageResource(iconRes); imageTintList = ColorStateList.valueOf(fg)
                 layoutParams = LinearLayout.LayoutParams(dp(this@MainActivity, 19), dp(this@MainActivity, 19))
@@ -591,10 +591,10 @@ class MainActivity : Activity() {
         TextView(this).apply {
             text = label; textSize = sizeSp; typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             gravity = Gravity.CENTER; setTextColor(fg)
-            background = RemoraTheme.rippleSurface(bg, dpf(this@MainActivity, 18f), p.border)
+            background = KiloMoteTheme.rippleSurface(bg, dpf(this@MainActivity, 18f), p.border)
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, weight)
             enableExpressivePress()
-            setOnClickListener { RemoraTheme.haptic(it); onTap() }
+            setOnClickListener { KiloMoteTheme.haptic(it); onTap() }
         }
 
     private fun addGaps(parent: LinearLayout, gapPx: Int, vararg views: View) {
@@ -630,7 +630,7 @@ class MainActivity : Activity() {
     }
 
     private fun refreshConnection() {
-        val p = RemoraTheme.palette(this)
+        val p = KiloMoteTheme.palette(this)
         Thread {
             val presence = client.probePresence(2000)
             if (presence is WebOsClient.Presence.On) client.warmPointerSession()

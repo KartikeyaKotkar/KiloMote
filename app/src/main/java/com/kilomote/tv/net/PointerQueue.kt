@@ -1,4 +1,4 @@
-package com.remora.tv.net
+package com.kilomote.tv.net
 
 class PointerQueue {
     enum class Kind { KEY, CLICK, SCROLL }

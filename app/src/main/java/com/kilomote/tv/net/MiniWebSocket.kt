@@ -1,4 +1,4 @@
-package com.remora.tv.net
+package com.kilomote.tv.net
 
 import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream

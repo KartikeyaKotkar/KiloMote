@@ -1,4 +1,4 @@
-package com.remora.tv.data
+package com.kilomote.tv.data
 
 import android.content.SharedPreferences
 import org.json.JSONArray
@@ -29,7 +29,7 @@ object TvStore {
 
     fun active(prefs: SharedPreferences): Tv? = list(prefs).firstOrNull { it.id == activeId(prefs) }
 
-    fun activeName(prefs: SharedPreferences): String = active(prefs)?.name ?: "Remora"
+    fun activeName(prefs: SharedPreferences): String = active(prefs)?.name ?: "KiloMote"
 
     fun nextDefaultName(prefs: SharedPreferences): String {
         val n = list(prefs).size

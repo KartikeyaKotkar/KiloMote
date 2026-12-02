@@ -1,4 +1,4 @@
-package com.remora.tv.net
+package com.kilomote.tv.net
 
 class KeyFailGate {
     @Volatile private var failedAt = 0L

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Remora" parent="android:Theme.DeviceDefault.NoActionBar">
+    <style name="Theme.KiloMote" parent="android:Theme.DeviceDefault.NoActionBar">
         <item name="android:windowBackground">#000000</item>
         <item name="android:statusBarColor">#000000</item>
         <item name="android:navigationBarColor">#000000</item>

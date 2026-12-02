@@ -13,7 +13,7 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Remora"
+        android:theme="@style/Theme.KiloMote"
         android:usesCleartextTraffic="true">
 
         <activity
@@ -78,7 +78,7 @@
         <receiver
             android:name=".widget.PowerWidget"
             android:exported="true"
-            android:label="Remora Power">
+            android:label="KiloMote Power">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -90,7 +90,7 @@
         <receiver
             android:name=".widget.ScreenOffWidget"
             android:exported="true"
-            android:label="Remora Screen Off">
+            android:label="KiloMote Screen Off">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -102,7 +102,7 @@
         <receiver
             android:name=".widget.AppShortcutWidget"
             android:exported="true"
-            android:label="Remora App Shortcut">
+            android:label="KiloMote App Shortcut">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -111,7 +111,7 @@
                 android:resource="@xml/widget_shortcut_info" />
         </receiver>
         <service
-            android:name=".widget.RemoraTileService"
+            android:name=".widget.KiloMoteTileService"
             android:exported="true"
             android:icon="@drawable/ic_power"
             android:label="TV Power"

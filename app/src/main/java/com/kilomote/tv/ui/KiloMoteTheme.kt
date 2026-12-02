@@ -1,4 +1,4 @@
-package com.remora.tv.ui
+package com.kilomote.tv.ui
 
 import android.app.Activity
 import android.content.Context
@@ -28,7 +28,7 @@ data class Palette(
     val border: Int
 )
 
-object RemoraTheme {
+object KiloMoteTheme {
 
     const val PREF_LIGHT = "theme_light"
     const val PREF_DYNAMIC = "theme_dynamic"

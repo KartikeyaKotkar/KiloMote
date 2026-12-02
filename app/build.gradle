@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace 'com.remora.tv'
+    namespace 'com.kilomote.tv'
     compileSdk 36
 
     defaultConfig {
-        applicationId "com.remora.tv"
+        applicationId "com.kilomote.tv"
         minSdk 26
         targetSdk 36
         versionCode 1

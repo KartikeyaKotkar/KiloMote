@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "Remora"
+rootProject.name = "KiloMote"
 include ':app'

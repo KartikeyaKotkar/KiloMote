@@ -1,4 +1,4 @@
-package com.remora.tv.data
+package com.kilomote.tv.data
 
 import android.content.SharedPreferences
 import org.json.JSONArray

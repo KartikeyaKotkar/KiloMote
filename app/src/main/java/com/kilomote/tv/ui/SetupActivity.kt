@@ -1,4 +1,4 @@
-package com.remora.tv.ui
+package com.kilomote.tv.ui
 
 import android.app.Activity
 import android.app.AlertDialog
@@ -15,12 +15,12 @@ import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
-import com.remora.tv.data.TvStore
-import com.remora.tv.net.TvDiscovery
-import com.remora.tv.net.WebOsClient
-import com.remora.tv.ui.RemoraTheme.dp
-import com.remora.tv.ui.RemoraTheme.dpf
-import com.remora.tv.ui.RemoraTheme.enableExpressivePress
+import com.kilomote.tv.data.TvStore
+import com.kilomote.tv.net.TvDiscovery
+import com.kilomote.tv.net.WebOsClient
+import com.kilomote.tv.ui.KiloMoteTheme.dp
+import com.kilomote.tv.ui.KiloMoteTheme.dpf
+import com.kilomote.tv.ui.KiloMoteTheme.enableExpressivePress
 
 class SetupActivity : Activity() {
 
@@ -36,8 +36,8 @@ class SetupActivity : Activity() {
         addingExtra = intent.getBooleanExtra("add_tv", false)
         if (addingExtra) TvStore.beginAdd(prefs)
 
-        val p = RemoraTheme.palette(this)
-        RemoraTheme.applySystemBars(this, p)
+        val p = KiloMoteTheme.palette(this)
+        KiloMoteTheme.applySystemBars(this, p)
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -45,7 +45,7 @@ class SetupActivity : Activity() {
             setPadding(dp(this@SetupActivity, 20), dp(this@SetupActivity, 24), dp(this@SetupActivity, 20), dp(this@SetupActivity, 20))
         }
 
-        root.addView(RemoraTheme.heading(this, if (addingExtra) "Add another TV" else "Find your LG TV", p))
+        root.addView(KiloMoteTheme.heading(this, if (addingExtra) "Add another TV" else "Find your LG TV", p))
 
         statusLabel = TextView(this).apply {
             text = "Scanning local network…"
@@ -60,7 +60,7 @@ class SetupActivity : Activity() {
         }
         root.addView(LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
-            background = RemoraTheme.rippleSurface(p.surface, dpf(context, 16f), p.border)
+            background = KiloMoteTheme.rippleSurface(p.surface, dpf(context, 16f), p.border)
             addView(statusLabel, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             addView(spinner, LinearLayout.LayoutParams(dp(context, 24), dp(context, 24)).apply {
                 marginEnd = dp(context, 16)
@@ -103,10 +103,10 @@ class SetupActivity : Activity() {
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             gravity = Gravity.CENTER
             setTextColor(fg)
-            background = RemoraTheme.rippleSurface(bg, dpf(this@SetupActivity, 14f), p.border)
+            background = KiloMoteTheme.rippleSurface(bg, dpf(this@SetupActivity, 14f), p.border)
             layoutParams = LinearLayout.LayoutParams(0, dp(this@SetupActivity, 52), 1f)
             enableExpressivePress()
-            setOnClickListener { RemoraTheme.haptic(it); onClick() }
+            setOnClickListener { KiloMoteTheme.haptic(it); onClick() }
         }
 
     private fun scan() {
@@ -125,18 +125,18 @@ class SetupActivity : Activity() {
     }
 
     private fun addTvRow(ip: String, udn: String?) {
-        val p = RemoraTheme.palette(this)
+        val p = KiloMoteTheme.palette(this)
         val existing = TvStore.match(prefs, ip, udn)
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = RemoraTheme.rippleSurface(p.surface, dpf(this@SetupActivity, 20f), p.border, dp(this@SetupActivity, 1), p.border)
+            background = KiloMoteTheme.rippleSurface(p.surface, dpf(this@SetupActivity, 20f), p.border, dp(this@SetupActivity, 1), p.border)
             setPadding(dp(this@SetupActivity, 18), dp(this@SetupActivity, 16), dp(this@SetupActivity, 18), dp(this@SetupActivity, 16))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                 bottomMargin = dp(this@SetupActivity, 10)
             }
             enableExpressivePress(0.97f)
             setOnClickListener {
-                RemoraTheme.haptic(it)
+                KiloMoteTheme.haptic(it)
                 if (existing != null) {
                     TvStore.switchTo(prefs, existing.id)
                     finishToMain()
