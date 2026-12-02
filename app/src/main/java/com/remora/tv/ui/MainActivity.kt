@@ -93,8 +93,6 @@ class MainActivity : Activity() {
             finish()
             return
         }
-        padMode = prefs.getBoolean("touchpad_instead_of_dpad", false)
-        buildUi()
         handleShareIntent(intent)
     }
 
@@ -194,18 +192,20 @@ class MainActivity : Activity() {
         mainCol.addView(topBar)
 
         // ── 2. App Launcher Strip (top, compact) ─────────────────────────────
-        val shortcuts = AppShortcuts.get(prefs).take(8)
-        shortcuts.chunked(4).forEach { rowApps ->
+        val shortcuts = AppShortcuts.get(prefs)
+        val shortcutCount = minOf(shortcuts.size, 8)
+        for (rowStart in 0 until shortcutCount step 4) {
             val appRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 40)).apply {
                     topMargin = dp(this@MainActivity, 8)
                 }
             }
-            rowApps.forEachIndexed { idx, sc ->
+            for (index in rowStart until minOf(rowStart + 4, shortcutCount)) {
+                val sc = shortcuts[index]
                 val (bg, fg) = appBrandColors(sc.id, sc.label, p)
                 val btn = textPill(sc.label, bg, fg, p, 1f, 12.5f) { Thread { client.launchApp(sc.id) }.start() }.apply {
-                    if (idx > 0) (layoutParams as LinearLayout.LayoutParams).marginStart = dp(this@MainActivity, 6)
+                    if (index > rowStart) (layoutParams as LinearLayout.LayoutParams).marginStart = dp(this@MainActivity, 6)
                 }
                 appRow.addView(btn)
             }
