@@ -325,7 +325,7 @@ class MainActivity : Activity() {
             ).apply { (layoutParams as LinearLayout.LayoutParams).bottomMargin = dp(this@MainActivity, 6) })
             addView(toolRow(
                 "Picture" to { showPicturePicker() },
-                "Sound" to { showSoundPicker() },
+                "Sound" to { openSoundSettings() },
                 "Audio" to { showAudioOutputPicker() },
                 "Msg TV" to { showTvMessageDialog() }
             ))
@@ -741,29 +741,15 @@ class MainActivity : Activity() {
         }.start()
     }
 
-    private fun showSoundPicker() {
-        val modes = listOf(
-            "aiSoundPlus" to "AI Sound Pro",
-            "standard" to "Standard",
-            "cinema" to "Cinema",
-            "clearVoice" to "Clear Voice",
-            "sports" to "Sports",
-            "music" to "Music",
-            "game" to "Game Optimizer"
-        )
+    private fun openSoundSettings() {
         Thread {
-            val current = client.getSoundMode()
+            val message = when (val result = client.openSoundSettings()) {
+                WebOsClient.Result.Success -> "Choose your sound mode in the TV’s Sound settings"
+                WebOsClient.Result.NeedsPairing -> "Accept pairing on TV"
+                is WebOsClient.Result.Error -> result.message
+            }
             runOnUiThread {
-                val labels = modes.map { (id, name) -> if (id.equals(current, true)) "✓ $name" else name }.toTypedArray()
-                AlertDialog.Builder(this).setTitle("Sound Mode").setItems(labels) { _, i ->
-                    val chosen = modes[i]
-                    Thread {
-                        val res = client.setSoundMode(chosen.first)
-                        if (res is WebOsClient.Result.Error) {
-                            runOnUiThread { Toast.makeText(this, res.message, Toast.LENGTH_SHORT).show() }
-                        }
-                    }.start()
-                }.show()
+                if (!isFinishing) Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
             }
         }.start()
     }

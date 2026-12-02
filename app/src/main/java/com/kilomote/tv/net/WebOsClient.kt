@@ -548,18 +548,13 @@ class WebOsClient(appContext: Context) {
         JSONObject().put("category", "picture").put("settings", JSONObject().put("pictureMode", mode))
     )
 
-    fun getSoundMode(): String? {
-        val r = commandSession().send(
-            "ssap://settings/getSystemSettings",
-            JSONObject().put("category", "sound").put("keys", JSONArray().put("soundMode"))
-        )
-        return (r as? CmdReply.Ok)?.payload?.optJSONObject("settings")?.optString("soundMode")?.takeIf { it.isNotEmpty() }
+    fun openSoundSettings(): Result {
+        val result = execute("ssap://system.launcher/launch", JSONObject().apply {
+            put("id", "com.palm.app.settings")
+            put("params", JSONObject().put("target", "sound"))
+        })
+        return if (result is Result.Error && tvIp.isNotBlank()) pressKey("MENU") else result
     }
-
-    fun setSoundMode(mode: String) = lunaRequest(
-        "com.webos.settingsservice/setSystemSettings",
-        JSONObject().put("category", "sound").put("settings", JSONObject().put("soundMode", mode))
-    )
 
     fun insertText(text: String, replace: Boolean = false) = execute(
         "ssap://com.webos.service.ime/insertText",
