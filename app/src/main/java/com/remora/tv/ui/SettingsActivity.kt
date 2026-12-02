@@ -46,18 +46,12 @@ class SettingsActivity : Activity() {
             setPadding(dp(this@SettingsActivity, 18), dp(this@SettingsActivity, 16), dp(this@SettingsActivity, 18), dp(this@SettingsActivity, 24))
         }
 
-        root.addView(TextView(this).apply {
-            text = "Settings"
-            textSize = 28f
-            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-            setTextColor(p.ink)
-            setPadding(dp(this@SettingsActivity, 4), 0, 0, dp(this@SettingsActivity, 8))
-        })
+        root.addView(RemoraTheme.heading(this, "Settings", p))
 
         fun section(title: String) {
             root.addView(TextView(this).apply {
-                text = title; textSize = 11.5f; typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-                letterSpacing = 0.08f; setTextColor(p.accent)
+                text = title; textSize = 13f; typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+                letterSpacing = 0.04f; setTextColor(p.accent)
                 setPadding(dp(this@SettingsActivity, 6), dp(this@SettingsActivity, 16), 0, dp(this@SettingsActivity, 8))
             })
         }
@@ -91,6 +85,7 @@ class SettingsActivity : Activity() {
             col.addView(TextView(this).apply { text = title; textSize = 15.5f; setTextColor(p.ink) })
             if (subtitle != null) col.addView(TextView(this).apply { text = subtitle; textSize = 12f; setTextColor(p.inkMuted) })
             val sw = Switch(this).apply {
+                contentDescription = title
                 isChecked = checked
                 setOnCheckedChangeListener { _, v -> onChange(v) }
             }
@@ -117,7 +112,7 @@ class SettingsActivity : Activity() {
             parent.addView(row)
         }
 
-        section("TVS")
+        section("Saved TVs")
         val tvs = TvStore.list(prefs)
         val activeId = TvStore.activeId(prefs)
         cardGroup {
@@ -132,7 +127,7 @@ class SettingsActivity : Activity() {
             }
         }
 
-        section("REMOTE")
+        section("Remote")
         cardGroup {
             toggleRow(this, "Channel buttons instead of brightness", null, prefs.getBoolean("use_channel_bar", false)) {
                 prefs.edit().putBoolean("use_channel_bar", it).apply()
@@ -152,7 +147,7 @@ class SettingsActivity : Activity() {
             }
         }
 
-        section("APPEARANCE")
+        section("Appearance")
         cardGroup {
             toggleRow(this, "Light Theme", "Off = AMOLED Black · On = Light", prefs.getBoolean(RemoraTheme.PREF_LIGHT, false)) {
                 prefs.edit().putBoolean(RemoraTheme.PREF_LIGHT, it).apply()
@@ -167,7 +162,7 @@ class SettingsActivity : Activity() {
             }
         }
 
-        section("ABOUT")
+        section("About")
         val ver = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrDefault("1.0.0")
         cardGroup {
             navRow(
