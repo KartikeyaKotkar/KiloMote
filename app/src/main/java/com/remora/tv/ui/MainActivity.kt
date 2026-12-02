@@ -25,7 +25,7 @@ import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.FrameLayout
-import android.widget.HorizontalScrollView
+import android.widget.ScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -155,13 +155,13 @@ class MainActivity : Activity() {
         // ── 1. Top Header: TV Status Pill + Settings ─────────────────────────
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 44))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 52))
         }
         val tvChip = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             background = RemoraTheme.rippleSurface(p.surface, dpf(this@MainActivity, 22f), p.border)
             setPadding(dp(this@MainActivity, 14), 0, dp(this@MainActivity, 16), 0)
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(this@MainActivity, 40))
+            layoutParams = LinearLayout.LayoutParams(0, dp(context, 48), 1f)
             enableExpressivePress()
             setOnClickListener { RemoraTheme.haptic(it); showTvSwitcher() }
         }
@@ -174,21 +174,22 @@ class MainActivity : Activity() {
         tvChip.addView(statusDot)
         tvTitleText = TextView(this).apply {
             text = "${TvStore.activeName(prefs)} ▾"
-            textSize = 14f; typeface = Typeface.create("sans-serif-medium", Typeface.BOLD); setTextColor(p.ink)
+            textSize = 20f; typeface = Typeface.create("sans-serif-medium", Typeface.BOLD); setTextColor(p.ink)
             maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
         }
         tvChip.addView(tvTitleText)
         val gearBtn = ImageView(this).apply {
+            contentDescription = "Settings"
             setImageResource(R.drawable.ic_settings); imageTintList = ColorStateList.valueOf(p.ink)
             val pad = dp(this@MainActivity, 10)
             setPadding(pad, pad, pad, pad)
             background = RemoraTheme.circleSurface(p.surface, p.border)
-            layoutParams = LinearLayout.LayoutParams(dp(this@MainActivity, 40), dp(this@MainActivity, 40))
+            layoutParams = LinearLayout.LayoutParams(dp(context, 48), dp(context, 48)).apply { marginStart = dp(context, 8) }
             enableExpressivePress()
             setOnClickListener { RemoraTheme.haptic(it); startActivity(Intent(this@MainActivity, SettingsActivity::class.java)) }
         }
         topBar.addView(tvChip)
-        topBar.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) })
         topBar.addView(gearBtn)
         mainCol.addView(topBar)
 
@@ -211,10 +212,10 @@ class MainActivity : Activity() {
             mainCol.addView(appRow)
         }
 
-        // ── 3. Large Center Cluster: 66dp VOL + 280dp D-Pad/Touchpad + 66dp BRT/CH
+        // Center controls share available width with the level tracks.
         val centerRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply {
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(context, 280), 1f).apply {
                 topMargin = dp(this@MainActivity, 10)
                 bottomMargin = dp(this@MainActivity, 10)
             }
@@ -223,19 +224,24 @@ class MainActivity : Activity() {
             currentVol = lvl
             Thread { if (client.volumeNeedsKeys) client.settleVolume(lvl) else client.setVolume(lvl) }.start()
         }
-        val centerStage = FrameLayout(this).apply {
-            layoutParams = LinearLayout.LayoutParams(0, dp(this@MainActivity, 296), 1f).apply {
-                marginStart = dp(this@MainActivity, 8); marginEnd = dp(this@MainActivity, 8)
+        val centerStage = object : FrameLayout(this) {
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                val side = minOf(MeasureSpec.getSize(widthMeasureSpec), dp(context, 280), MeasureSpec.getSize(heightMeasureSpec))
+                val exact = MeasureSpec.makeMeasureSpec(side, MeasureSpec.EXACTLY)
+                super.onMeasure(widthMeasureSpec, exact)
+                for (i in 0 until childCount) getChildAt(i).measure(exact, exact)
+            }
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, dp(context, 280), 1f).apply {
+                marginStart = dp(context, 8)
+                marginEnd = dp(context, 8)
             }
         }
-        dpadCircle = buildGoogleStyleDpad(p).apply {
-            layoutParams = FrameLayout.LayoutParams(dp(this@MainActivity, 280), dp(this@MainActivity, 280), Gravity.CENTER)
-        }
-        padCircle = buildCircularTouchpad(p).apply {
-            layoutParams = FrameLayout.LayoutParams(dp(this@MainActivity, 280), dp(this@MainActivity, 280), Gravity.CENTER)
-        }
-        numpadPanel = buildCompactNumpad(p).apply {
-            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 280), Gravity.CENTER)
+        dpadCircle = buildGoogleStyleDpad(p)
+        padCircle = buildCircularTouchpad(p)
+        numpadPanel = buildCompactNumpad(p)
+        listOf(dpadCircle, padCircle, numpadPanel).forEach {
+            it.layoutParams = FrameLayout.LayoutParams(-1, -1, Gravity.CENTER)
         }
         centerStage.addView(dpadCircle); centerStage.addView(padCircle); centerStage.addView(numpadPanel)
 
@@ -256,12 +262,12 @@ class MainActivity : Activity() {
         }
         addGaps(
             heroStrip, dp(this, 4),
-            iconLabelPill(R.drawable.ic_power, "Power", Color.WHITE, 1.1f, segmentedShape(p.danger, 24f, 8f)) { onPowerTap() },
-            iconLabelPill(R.drawable.ic_screen_off, "Screen", p.ink, 1f, segmentedShape(p.surface, 8f, 8f)) {
+            iconLabelPill(R.drawable.ic_power, "Power", p.danger, 1.1f, keySurface(p.surface, p)) { onPowerTap() },
+            iconLabelPill(R.drawable.ic_screen_off, "Screen", p.ink, 1f, keySurface(p.surface, p)) {
                 Thread { if (screenOff) client.turnOnScreen() else client.turnOffScreen(); screenOff = !screenOff }.start()
             },
-            iconLabelPill(R.drawable.ic_input, "Input", p.ink, 1f, segmentedShape(p.surface, 8f, 8f)) { showInputPicker() },
-            iconLabelPill(R.drawable.ic_mute, "Mute", p.ink, 1f, segmentedShape(p.surface, 8f, 24f)) { sendKey("MUTE") }
+            iconLabelPill(R.drawable.ic_input, "Input", p.ink, 1f, keySurface(p.surface, p)) { showInputPicker() },
+            iconLabelPill(R.drawable.ic_mute, "Mute", p.ink, 1f, keySurface(p.surface, p)) { sendKey("MUTE") }
         )
         mainCol.addView(heroStrip)
 
@@ -272,7 +278,7 @@ class MainActivity : Activity() {
                 bottomMargin = dp(this@MainActivity, 8)
             }
         }
-        padNavPill = iconLabelPill(R.drawable.ic_touchpad, "Pad", p.ink, 1f, segmentedShape(p.surfaceHigh, 8f, 8f)) {
+        padNavPill = iconLabelPill(R.drawable.ic_touchpad, "Pad", p.ink, 1f, keySurface(p.surfaceHigh, p)) {
             padMode = !padMode; numpadOpen = false; syncCenterStage(p)
         }
         padNavIcon = padNavPill.getChildAt(0) as ImageView
@@ -280,10 +286,10 @@ class MainActivity : Activity() {
 
         addGaps(
             navDock, dp(this, 4),
-            iconLabelPill(R.drawable.ic_back, "Back", p.ink, 1f, segmentedShape(p.surfaceHigh, 24f, 8f)) { sendKey("BACK") },
-            iconLabelPill(R.drawable.ic_home, "Home", p.ink, 1f, segmentedShape(p.surfaceHigh, 8f, 8f)) { sendKey("HOME") },
+            iconLabelPill(R.drawable.ic_back, "Back", p.ink, 1f, keySurface(p.surfaceHigh, p)) { sendKey("BACK") },
+            iconLabelPill(R.drawable.ic_home, "Home", p.ink, 1f, keySurface(p.surfaceHigh, p)) { sendKey("HOME") },
             padNavPill,
-            iconLabelPill(R.drawable.ic_keyboard, "Type", p.ink, 1f, segmentedShape(p.surfaceHigh, 8f, 24f)) { showKeyboardDialog() }
+            iconLabelPill(R.drawable.ic_keyboard, "Type", p.ink, 1f, keySurface(p.surfaceHigh, p)) { showKeyboardDialog() }
         )
         mainCol.addView(navDock)
         syncCenterStage(p)
@@ -296,12 +302,10 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 46))
             items.forEachIndexed { idx, (label, action) ->
-                val startR = if (idx == 0) 22f else 8f
-                val endR = if (idx == items.lastIndex) 22f else 8f
                 val btn = TextView(this@MainActivity).apply {
                     text = label; textSize = 13f; typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
                     gravity = Gravity.CENTER; setTextColor(p.ink)
-                    background = segmentedShape(p.surface, startR, endR)
+                    background = keySurface(p.surface, p)
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
                         if (idx > 0) marginStart = dp(this@MainActivity, 4)
                     }
@@ -353,17 +357,16 @@ class MainActivity : Activity() {
         toolsStage.addView(bottomToolsGrid); toolsStage.addView(bottomMediaRow); toolsStage.addView(bottomColorRow)
         mainCol.addView(toolsStage)
 
-        setContentView(mainCol)
+        setContentView(ScrollView(this).apply {
+            isFillViewport = true
+            isVerticalScrollBarEnabled = false
+            setBackgroundColor(p.bg)
+            addView(mainCol)
+        })
     }
 
-    private fun segmentedShape(fill: Int, startDp: Float, endDp: Float): Drawable {
-        val s = dpf(this, startDp); val e = dpf(this, endDp)
-        val gd = GradientDrawable().apply {
-            setColor(fill)
-            cornerRadii = floatArrayOf(s, s, e, e, e, e, s, s)
-        }
-        return android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(0x28FFFFFF), gd, gd)
-    }
+    private fun keySurface(fill: Int, p: Palette) =
+        RemoraTheme.rippleSurface(fill, dpf(this, 10f), p.border)
 
     private fun syncCenterStage(p: Palette) {
         dpadCircle.visibility = if (!padMode && !numpadOpen) View.VISIBLE else View.GONE
@@ -373,7 +376,7 @@ class MainActivity : Activity() {
             val active = padMode && !numpadOpen
             val bg = if (active) p.accent else p.surfaceHigh
             val fg = if (active) p.onAccent else p.ink
-            padNavPill.background = segmentedShape(bg, 8f, 8f)
+            padNavPill.background = keySurface(bg, p)
             padNavIcon.imageTintList = ColorStateList.valueOf(fg)
             padNavLabel.setTextColor(fg)
             padNavLabel.text = if (active) "D-Pad" else "Pad"
@@ -391,13 +394,15 @@ class MainActivity : Activity() {
         val ring = FrameLayout(this).apply {
             background = RemoraTheme.circleSurface(p.surface, p.border, dp(this@MainActivity, 1), p.border)
         }
-        fun chevron(rot: Float, key: String, grav: Int, wDp: Int, hDp: Int): ImageView = ImageView(this).apply {
+        fun chevron(rot: Float, key: String, grav: Int): ImageView = ImageView(this).apply {
             setImageResource(R.drawable.ic_back)
             imageTintList = ColorStateList.valueOf(p.inkMuted)
             rotation = rot
-            val pad = dp(this@MainActivity, 20)
+            contentDescription = key.lowercase().replaceFirstChar { it.uppercase() }
+            setOnClickListener { sendKey(key) }
+            val pad = dp(context, 12)
             setPadding(pad, pad, pad, pad)
-            layoutParams = FrameLayout.LayoutParams(dp(this@MainActivity, wDp), dp(this@MainActivity, hDp), grav)
+            layoutParams = FrameLayout.LayoutParams(dp(context, 52), dp(context, 52), grav)
             setOnTouchListener { v, ev ->
                 when (ev.actionMasked) {
                     MotionEvent.ACTION_DOWN -> { RemoraTheme.haptic(v); holds.begin(key); sendKey(key); scheduleRepeat(key) }
@@ -406,14 +411,19 @@ class MainActivity : Activity() {
                 true
             }
         }
-        ring.addView(chevron(90f, "UP", Gravity.TOP or Gravity.CENTER_HORIZONTAL, 124, 78))
-        ring.addView(chevron(270f, "DOWN", Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL, 124, 78))
-        ring.addView(chevron(0f, "LEFT", Gravity.START or Gravity.CENTER_VERTICAL, 78, 124))
-        ring.addView(chevron(180f, "RIGHT", Gravity.END or Gravity.CENTER_VERTICAL, 78, 124))
+        ring.addView(chevron(90f, "UP", Gravity.TOP or Gravity.CENTER_HORIZONTAL))
+        ring.addView(chevron(270f, "DOWN", Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
+        ring.addView(chevron(0f, "LEFT", Gravity.START or Gravity.CENTER_VERTICAL))
+        ring.addView(chevron(180f, "RIGHT", Gravity.END or Gravity.CENTER_VERTICAL))
 
-        val okCenter = View(this).apply {
-            background = RemoraTheme.circleSurface(p.surfaceHigh, p.border)
-            layoutParams = FrameLayout.LayoutParams(dp(this@MainActivity, 108), dp(this@MainActivity, 108), Gravity.CENTER)
+        val okCenter = TextView(this).apply {
+            text = "OK"
+            textSize = 20f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            gravity = Gravity.CENTER
+            setTextColor(p.onAccent)
+            background = RemoraTheme.circleSurface(p.accent, p.border)
+            layoutParams = FrameLayout.LayoutParams(dp(context, 72), dp(context, 72), Gravity.CENTER)
             enableExpressivePress(0.91f)
             setOnClickListener { RemoraTheme.haptic(it); sendKey("ENTER") }
         }
@@ -429,7 +439,7 @@ class MainActivity : Activity() {
             background = RemoraTheme.circleSurface(p.surface, p.border, dp(this@MainActivity, 1), p.accent)
             setOnTouchListener { v, ev ->
                 when (ev.actionMasked) {
-                    MotionEvent.ACTION_DOWN -> { lx = ev.x; ly = ev.y; mv = false }
+                    MotionEvent.ACTION_DOWN -> { v.parent.requestDisallowInterceptTouchEvent(true); lx = ev.x; ly = ev.y; mv = false }
                     MotionEvent.ACTION_MOVE -> {
                         val dx = (ev.x - lx).toInt(); val dy = (ev.y - ly).toInt()
                         if (abs(dx) > 3 || abs(dy) > 3) {
@@ -485,7 +495,7 @@ class MainActivity : Activity() {
 
         val pill = FrameLayout(this).apply {
             background = LayerDrawable(arrayOf<Drawable>(trackBg, clip))
-            layoutParams = LinearLayout.LayoutParams(dp(this@MainActivity, 64), dp(this@MainActivity, 292))
+            layoutParams = LinearLayout.LayoutParams(dp(context, 48), dp(context, 252))
         }
         val lbl = TextView(this).apply {
             text = "$tag\n${if (isVol) currentVol else currentBrt}"
@@ -509,7 +519,7 @@ class MainActivity : Activity() {
         pill.setOnTouchListener { v, ev ->
             val h = v.height.coerceAtLeast(1)
             when (ev.actionMasked) {
-                MotionEvent.ACTION_DOWN -> { downY = ev.y; dragging = false; true }
+                MotionEvent.ACTION_DOWN -> { v.parent.requestDisallowInterceptTouchEvent(true); downY = ev.y; dragging = false; true }
                 MotionEvent.ACTION_MOVE -> {
                     if (abs(ev.y - downY) > dp(this, 10)) {
                         dragging = true
@@ -539,7 +549,7 @@ class MainActivity : Activity() {
     private fun buildChannelPill(p: Palette): View = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         background = RemoraTheme.rippleSurface(p.surface, dpf(this@MainActivity, 28f), p.border)
-        layoutParams = LinearLayout.LayoutParams(dp(this@MainActivity, 64), dp(this@MainActivity, 292))
+        layoutParams = LinearLayout.LayoutParams(dp(context, 48), dp(context, 252))
         addView(TextView(this@MainActivity).apply {
             text = "CH\n▲"; textSize = 13f; gravity = Gravity.CENTER; setTextColor(p.ink)
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
