@@ -1,46 +1,50 @@
 # Remora
 
-An ultra-lightweight (**80 KB** APK / **155 KB** AAB), zero-dependency Android remote for LG webOS TVs. Built on the raw Android SDK with a custom RFC 6455 WebSocket client (`MiniWebSocket`) and Material 3 Expressive styling.
+Remora turns an Android phone into a local-network remote for LG webOS TVs. Navigate by touch or D-pad, adjust volume with the phone’s hardware keys, and switch between saved TVs. Requires Android 8.0 or later.
 
-## Highlights
+<img align="right" src="docs/remote-preview.png" width="210" alt="Remote design preview showing the TV selector, volume and brightness sliders, directional pad, and shortcut buttons">
 
-- **80 KB Release APK**: Zero external runtime libraries (`OkHttp`, `AppCompat`, `Billing`, and `AndroidX` omitted on `main`).
-- **Low-Latency Networking**: `TCP_NODELAY`, `IPTOS_LOWDELAY`, lock-free WebSocket frame masking, warm pointer session, and Wi-Fi/Ethernet network binding.
-- **Full webOS Support**: Compatible with legacy webOS and webOS 25/26 pairing prompts, plus Wake-on-LAN and Multi-TV switching.
-- **One-Handed Ergonomic UI**: Thumb-zone layout with `280 dp` circular D-Pad / Touchpad, live `VOL` and `BRT`/`CH` sliders, connected M3 Expressive pill groups, and a `4×2` tools grid (`123`, `TV Settings`, `Media`, `Colors`, `Picture`, `Sound`, `Audio`, `Msg TV`).
-- **Android-Native Extras**:
-  - **Quick Settings Tile** (`RemoraTileService`) to toggle TV Power/WoL from the notification shade.
-  - **Hardware Volume Keys** control TV volume while the app is open.
-  - **Live Foreground App & Volume** shown in real time.
-  - **Audio Output Switcher** (`TV Speaker`, `HDMI ARC`, `Optical`, `Bluetooth`, `Headphones`).
-  - **Send Message to TV** (`createToast`) and **Share URL to TV** (`ACTION_SEND`).
-  - **Home Screen Widgets** for Power, Screen Off, and App Shortcuts.
-- **Themes**: True Black AMOLED Dark and Light themes with Android 12+ dynamic wallpaper accent.
+## Pair your first TV
 
-## Branches
+1. Turn on the TV and connect your phone to the same local network. The TV can use Wi-Fi or Ethernet.
+2. Open Remora and tap your TV in the discovery list. If it does not appear, tap **Enter IP** and use the address shown in the TV’s network settings.
+3. Accept the pairing prompt on the TV, then give it a name on your phone.
 
-- **`main`** *(default)*: Ultra-lightweight pure Android SDK implementation (~80 KB APK).
-- **`compose-m3`**: Jetpack Compose Material 3 Expressive (`MaterialExpressiveTheme`) implementation (~1.3 MB APK).
+To pair another set, open **Settings → Saved TVs → Add a TV**. Tap the TV name at the top of the remote to switch sets.
 
-## Build
+## Use the remote
 
-Requires JDK 17+ and Android SDK (compileSdk 36, minSdk 26).
+| Control | What it does |
+| --- | --- |
+| D-pad, **OK**, **Pad** | Tap a direction or hold to repeat. Select with **OK**. Choose **Pad** to move the pointer by swiping and click by tapping. |
+| **VOL**, **BRT** | Tap the upper or lower half to step, or drag to set a level. Settings can replace brightness with channel buttons. |
+| **123**, **Media**, **Colors** | Open number keys, playback controls, or the four color keys. |
+| **Type**, **Msg TV** | Type into a focused TV text field or display a message on screen. |
+| App shortcuts | Choose up to eight TV apps in Settings for one-tap launch. |
 
-```bash
-# Run unit tests
-./gradlew testDebugUnitTest
+<br clear="all">
 
-# Build release APK
-./gradlew assembleRelease
+The Android share menu can send a web link to the TV. Home-screen widgets provide power, screen-off, and app shortcuts. The Quick Settings tile controls power. For Wake-on-LAN, the TV must support network wake and Remora needs its MAC address, editable under **Settings → Saved TVs**.
 
-# Build signed Play Store App Bundle (uses debug signing if KEYSTORE_PATH is unset)
-KEYSTORE_PATH=release.keystore \
-KEYSTORE_PASSWORD=... \
-KEY_ALIAS=... \
-KEY_PASSWORD=... \
-./gradlew bundleRelease
+Remora stores pairing details on your phone and communicates with your TV over the local network. [Privacy policy](docs/privacy.html)
+
+## Build and test
+
+Install JDK 17 or later and Android SDK Platform 36. From the repository root, run:
+
+```sh
+./gradlew testDebugUnitTest assembleDebug
 ```
 
-## Privacy
+The installable debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. With an Android device connected and USB debugging enabled, run `./gradlew installDebug`.
 
-Remora communicates exclusively over your local Wi-Fi network with your TV. No analytics, accounts, ads, or external servers are used. See [docs/privacy.html](docs/privacy.html).
+For a release APK and Android App Bundle, run `./gradlew assembleRelease bundleRelease`. To sign with your release key, set `KEYSTORE_PATH` to the absolute keystore path and supply `KEYSTORE_PASSWORD`, `KEY_ALIAS`, and `KEY_PASSWORD` through your environment. With `KEYSTORE_PATH` unset, the build uses the debug key.
+
+## Source
+
+The `main` branch uses Android platform views and a Kotlin WebSocket client. The alternate implementation uses Jetpack Compose Material 3. [Compose branch](https://github.com/KartikeyaKotkar/Remora/tree/compose-m3)
+
+- [UI](app/src/main/java/com/remora/tv/ui) contains the remote, discovery, settings, and saved-TV screens.
+- [Networking](app/src/main/java/com/remora/tv/net) handles discovery, pairing, commands, and live TV state.
+- [Protocol tests](app/src/test/java/com/remora/tv/net) cover WebSocket framing and remote command state.
+- [Android CI](.github/workflows/ci.yml) defines the test, packaging, and tagged-release steps.
