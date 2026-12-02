@@ -36,22 +36,19 @@ class TvDetailActivity : Activity() {
             setPadding(dp(this@TvDetailActivity, 20), dp(this@TvDetailActivity, 24), dp(this@TvDetailActivity, 20), dp(this@TvDetailActivity, 20))
         }
 
-        root.addView(TextView(this).apply {
-            text = tv.name
-            textSize = 26f
-            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-            setTextColor(p.ink)
-            setPadding(0, 0, 0, dp(this@TvDetailActivity, 16))
-        })
+        root.addView(RemoraTheme.heading(this, tv.name, p))
 
         fun field(label: String, value: String): EditText {
+            val fieldId = android.view.View.generateViewId()
             root.addView(TextView(this).apply {
+                labelFor = fieldId
                 text = label; textSize = 12f; setTextColor(p.inkMuted)
                 setPadding(0, dp(this@TvDetailActivity, 8), 0, dp(this@TvDetailActivity, 4))
             })
             return EditText(this).apply {
+                id = fieldId
                 setText(value); setTextColor(p.ink); setHintTextColor(p.inkMuted)
-                background = RemoraTheme.rippleSurface(p.surface, dpf(this@TvDetailActivity, 14f), p.border)
+                background = RemoraTheme.rippleSurface(p.surface, dpf(this@TvDetailActivity, 14f), p.border, dp(context, 1), p.border)
                 setPadding(dp(this@TvDetailActivity, 14), dp(this@TvDetailActivity, 12), dp(this@TvDetailActivity, 14), dp(this@TvDetailActivity, 12))
                 root.addView(this)
             }
@@ -65,7 +62,7 @@ class TvDetailActivity : Activity() {
             text = "Save"
             textSize = 15f; typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             gravity = Gravity.CENTER; setTextColor(p.onAccent)
-            background = RemoraTheme.rippleSurface(p.accent, dpf(this@TvDetailActivity, 26f), p.border)
+            background = RemoraTheme.rippleSurface(p.accent, dpf(this@TvDetailActivity, 14f), p.border)
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this@TvDetailActivity, 52)).apply {
                 topMargin = dp(this@TvDetailActivity, 20)
             }
@@ -82,7 +79,7 @@ class TvDetailActivity : Activity() {
             text = "Remove TV"
             textSize = 15f; typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             gravity = Gravity.CENTER; setTextColor(p.danger)
-            background = RemoraTheme.rippleSurface(p.surface, dpf(this@TvDetailActivity, 26f), p.border)
+            background = RemoraTheme.rippleSurface(p.surface, dpf(this@TvDetailActivity, 14f), p.border)
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this@TvDetailActivity, 48)).apply {
                 topMargin = dp(this@TvDetailActivity, 10)
             }
