@@ -45,30 +45,32 @@ class SetupActivity : Activity() {
             setPadding(dp(this@SetupActivity, 20), dp(this@SetupActivity, 24), dp(this@SetupActivity, 20), dp(this@SetupActivity, 20))
         }
 
-        root.addView(TextView(this).apply {
-            text = if (addingExtra) "Add another TV" else "Find your LG TV"
-            textSize = 28f
-            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-            setTextColor(p.ink)
-        })
+        root.addView(RemoraTheme.heading(this, if (addingExtra) "Add another TV" else "Find your LG TV", p))
 
         statusLabel = TextView(this).apply {
             text = "Scanning local network…"
             textSize = 14f
             setTextColor(p.inkMuted)
-            setPadding(0, dp(this@SetupActivity, 6), 0, dp(this@SetupActivity, 16))
+            accessibilityLiveRegion = android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE
+            setPadding(dp(context, 16), dp(context, 16), dp(context, 16), dp(context, 16))
         }
-        root.addView(statusLabel)
-
         spinner = ProgressBar(this).apply {
             isIndeterminate = true
-            layoutParams = LinearLayout.LayoutParams(dp(this@SetupActivity, 32), dp(this@SetupActivity, 32)).apply {
-                bottomMargin = dp(this@SetupActivity, 12)
-            }
+            indeterminateTintList = android.content.res.ColorStateList.valueOf(p.accent)
         }
-        root.addView(spinner)
+        root.addView(LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            background = RemoraTheme.rippleSurface(p.surface, dpf(context, 16f), p.border)
+            addView(statusLabel, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(spinner, LinearLayout.LayoutParams(dp(context, 24), dp(context, 24)).apply {
+                marginEnd = dp(context, 16)
+            })
+        })
 
-        listBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        listBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(context, 12), 0, 0)
+        }
         root.addView(ScrollView(this).apply {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
             addView(listBox)
@@ -101,7 +103,7 @@ class SetupActivity : Activity() {
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             gravity = Gravity.CENTER
             setTextColor(fg)
-            background = RemoraTheme.rippleSurface(bg, dpf(this@SetupActivity, 26f), p.border)
+            background = RemoraTheme.rippleSurface(bg, dpf(this@SetupActivity, 14f), p.border)
             layoutParams = LinearLayout.LayoutParams(0, dp(this@SetupActivity, 52), 1f)
             enableExpressivePress()
             setOnClickListener { RemoraTheme.haptic(it); onClick() }
