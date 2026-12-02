@@ -11,6 +11,7 @@ import android.os.Vibrator
 import android.widget.Toast
 import com.remora.tv.data.AppShortcuts
 import com.remora.tv.net.WebOsClient
+import com.remora.tv.ui.RemoraTheme
 
 private fun vibrateBrief(context: Context) {
     context.getSystemService(Vibrator::class.java)
@@ -74,6 +75,7 @@ class AppShortcutConfigActivity : Activity() {
             finish()
             return
         }
+        RemoraTheme.applySystemBars(this, RemoraTheme.palette(this))
         AlertDialog.Builder(this)
             .setTitle("Choose Shortcut")
             .setItems(shortcuts.map { it.label }.toTypedArray()) { _, i ->
