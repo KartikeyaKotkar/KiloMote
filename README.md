@@ -25,6 +25,7 @@ To pair another set, open **Settings → Saved TVs → Add a TV**. Tap the TV na
 | --- | --- |
 | D-pad, **OK**, **Pad** | Tap a direction or hold to repeat. Select with **OK**. Choose **Pad** to move the pointer by swiping and click by tapping. |
 | **VOL**, **BRT** | Tap the upper or lower half to step, or drag to set a level. Settings can replace brightness with channel buttons. |
+| **Picture**, **Sound**, **Audio** | Choose a picture mode, sound profile, or sound output in the TV’s own settings using the remote D-pad. |
 | **123**, **Media**, **Colors** | Open number keys, playback controls, or the four color keys. |
 | **Type**, **Msg TV** | Type into a focused TV text field or display a message on screen. |
 | App shortcuts | Choose up to eight TV apps in Settings for one-tap launch. |

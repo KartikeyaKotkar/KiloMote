@@ -21,6 +21,15 @@ class ProtocolStateTest {
     }
 
     @Test
+    fun volumeUsesReportedCapabilityForAnyOutput() {
+        val reported = JSONObject("""{"volumeStatus":{"volume":0,"soundOutput":"new_device","adjustVolume":true}}""")
+        assertEquals(WebOsClient.VolumeState(0, false, true), WebOsClient.VolumeState.from(reported))
+        val fixed = JSONObject("""{"volume":35,"adjustVolume":false,"muted":true}""")
+        assertEquals(WebOsClient.VolumeState(35, true, false), WebOsClient.VolumeState.from(fixed))
+        assertNull(WebOsClient.VolumeState.from(JSONObject()))
+    }
+
+    @Test
     fun pointerQueueBoundsAndDrains() {
         val q = PointerQueue()
         repeat(PointerQueue.MAX_QUEUED) { assertTrue(q.enqueue(PointerQueue.Entry("f$it", PointerQueue.Kind.KEY))) }

@@ -7,7 +7,7 @@ import android.net.NetworkCapabilities
 import java.net.Inet4Address
 import java.net.NetworkInterface
 
-object LanNetwork {
+internal object LanNetwork {
 
     @Suppress("DEPRECATION")
     fun get(context: Context): Network? = try {
@@ -23,8 +23,16 @@ object LanNetwork {
         null
     }
 
+    fun subnets(context: Context, network: Network?): List<Ipv4Subnet> {
+        val cm = context.getSystemService(ConnectivityManager::class.java)
+        return network?.let { cm.getLinkProperties(it) }?.linkAddresses.orEmpty().mapNotNull {
+            val address = it.address as? Inet4Address ?: return@mapNotNull null
+            Ipv4Subnet(address, it.prefixLength)
+        }
+    }
+
     @Suppress("DEPRECATION")
-    fun tetheredAddresses(context: Context): List<Inet4Address> = try {
+    fun tetheredSubnets(context: Context): List<Ipv4Subnet> = try {
         val cm = context.applicationContext
             .getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val owned = cm.allNetworks
@@ -32,15 +40,18 @@ object LanNetwork {
             .toSet()
         NetworkInterface.getNetworkInterfaces()?.toList().orEmpty()
             .filter { it.isUp && !it.isLoopback && !it.isPointToPoint }
-            .flatMap { it.inetAddresses.toList() }
-            .filterIsInstance<Inet4Address>()
-            .filter { it.isSiteLocalAddress && it !in owned }
+            .flatMap { it.interfaceAddresses }
+            .mapNotNull { link ->
+                val address = link.address as? Inet4Address ?: return@mapNotNull null
+                if (address.isSiteLocalAddress && address !in owned) Ipv4Subnet(address, link.networkPrefixLength.toInt()) else null
+            }
     } catch (_: Exception) {
         emptyList()
     }
 
     fun isTethered(context: Context, ip: String): Boolean {
-        val prefix = ip.substringBeforeLast('.', "") + "."
-        return prefix.length > 1 && tetheredAddresses(context).any { it.hostAddress?.startsWith(prefix) == true }
+        if (!android.util.Patterns.IP_ADDRESS.matcher(ip).matches()) return false
+        val address = runCatching { java.net.InetAddress.getByName(ip) as? Inet4Address }.getOrNull()
+        return address != null && tetheredSubnets(context).any { it.contains(address) }
     }
 }

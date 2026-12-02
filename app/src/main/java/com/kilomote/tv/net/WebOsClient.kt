@@ -49,19 +49,32 @@ class WebOsClient(appContext: Context) {
         data class On(val screenOff: Boolean) : Presence()
     }
 
-    data class VolumeState(val volume: Int, val muted: Boolean)
+    data class VolumeState(val volume: Int, val muted: Boolean, val adjustVolume: Boolean) {
+        companion object {
+            fun from(payload: JSONObject): VolumeState? {
+                val status = payload.optJSONObject("volumeStatus") ?: payload
+                val volume = status.optInt("volume", -1).takeIf { it in 0..100 } ?: return null
+                return VolumeState(
+                    volume,
+                    status.optBoolean("muteStatus", payload.optBoolean("muted")),
+                    status.optBoolean("adjustVolume", payload.optBoolean("adjustVolume", true))
+                )
+            }
+        }
+    }
     data class TvState(val brightness: Int?, val volume: Int?, val muted: Boolean)
     data class InputSource(val id: String, val label: String)
     data class AppInfo(val id: String, val title: String)
 
-    @Volatile var volumeNeedsKeys = false
-        private set
 
     fun sendWakeOnLan() {
         val macs = macList(tvMac).ifEmpty { return }
         val ip = tvIp
-        val targets = listOf("255.255.255.255", ip.substringBeforeLast('.') + ".255", ip)
         val lan = if (LanNetwork.isTethered(context, ip)) null else LanNetwork.get(context)
+        val target = runCatching { InetAddress.getByName(ip) as? java.net.Inet4Address }.getOrNull() ?: return
+        val subnets = if (lan == null) LanNetwork.tetheredSubnets(context) else LanNetwork.subnets(context, lan)
+        val targets = mutableSetOf("255.255.255.255", ip)
+        subnets.filter { it.contains(target) }.forEach { it.broadcast?.hostAddress?.let(targets::add) }
         for (mac in macs) {
             val macBytes = runCatching { mac.split(":", "-").map { it.toInt(16).toByte() }.toByteArray() }
                 .getOrNull()?.takeIf { it.size == 6 } ?: continue
@@ -462,27 +475,26 @@ class WebOsClient(appContext: Context) {
         if (tvIp.isBlank()) return null
         val r = commandSession().send("ssap://audio/getVolume", JSONObject())
         val p = (r as? CmdReply.Ok)?.payload ?: return null
-        val nested = p.optJSONObject("volumeStatus")
-        nested?.let {
-            val out = it.optString("soundOutput")
-            volumeNeedsKeys = !it.optBoolean("adjustVolume", true) || (out.isNotEmpty() && out !in TV_OWN_OUTPUTS)
-        }
-        val src = nested ?: p
-        val vol = src.optInt("volume", -1).takeIf { it >= 0 } ?: return null
-        val muted = nested?.optBoolean("muteStatus", false) ?: p.optBoolean("muted", false)
-        return VolumeState(vol, muted)
+        return VolumeState.from(p)
     }
 
-    fun setVolume(level: Int) = execute("ssap://audio/setVolume", JSONObject().put("volume", level))
-
-    fun settleVolume(target: Int) {
-        val actual = getVolume()?.volume ?: return
-        val delta = target - actual
-        if (delta == 0 || abs(delta) > 40) return
+    fun setVolume(level: Int): Result {
+        val state = getVolume()
+        if (state?.adjustVolume != false) {
+            val result = execute("ssap://audio/setVolume", JSONObject().put("volume", level))
+            if (result !is Result.Error || state == null) return result
+        }
+        val actual = getVolume()?.volume ?: return Result.Error("Volume unavailable")
+        val ip = tvIp
+        val delta = level - actual
+        if (abs(delta) > 40) return Result.Error("Use the volume buttons for this output")
         repeat(abs(delta)) {
-            if (delta > 0) volumeUp() else volumeDown()
+            if (tvIp != ip) return Result.Error("Active TV changed")
+            val result = if (delta > 0) volumeUp() else volumeDown()
+            if (result != Result.Success) return result
             Thread.sleep(60)
         }
+        return Result.Success
     }
 
     fun getBrightness(): Int? {
@@ -491,13 +503,13 @@ class WebOsClient(appContext: Context) {
             "ssap://settings/getSystemSettings",
             JSONObject().put("category", "picture").put("keys", JSONArray().put("backlight"))
         )
-        return (r as? CmdReply.Ok)?.payload?.optJSONObject("settings")?.optString("backlight")?.toIntOrNull()
+        return (r as? CmdReply.Ok)?.payload?.optJSONObject("settings")?.optString("backlight")?.toIntOrNull()?.takeIf { it in 0..100 }
     }
 
     fun setBrightness(level: Int) = lunaRequest(
         "com.webos.settingsservice/setSystemSettings",
         JSONObject().put("category", "picture")
-            .put("settings", JSONObject().put("energySaving", "off").put("backlight", level.toString()))
+            .put("settings", JSONObject().put("backlight", level.toString()))
     )
 
     fun getTvState(): TvState? {
@@ -535,23 +547,10 @@ class WebOsClient(appContext: Context) {
 
     fun launchApp(appId: String) = execute("ssap://system.launcher/launch", JSONObject().put("id", appId))
 
-    fun getPictureMode(): String? {
-        val r = commandSession().send(
-            "ssap://settings/getSystemSettings",
-            JSONObject().put("category", "picture").put("keys", JSONArray().put("pictureMode"))
-        )
-        return (r as? CmdReply.Ok)?.payload?.optJSONObject("settings")?.optString("pictureMode")?.takeIf { it.isNotEmpty() }
-    }
-
-    fun setPictureMode(mode: String) = lunaRequest(
-        "com.webos.settingsservice/setSystemSettings",
-        JSONObject().put("category", "picture").put("settings", JSONObject().put("pictureMode", mode))
-    )
-
-    fun openSoundSettings(): Result {
+    fun openSettings(target: String): Result {
         val result = execute("ssap://system.launcher/launch", JSONObject().apply {
             put("id", "com.palm.app.settings")
-            put("params", JSONObject().put("target", "sound"))
+            put("params", JSONObject().put("target", target))
         })
         return if (result is Result.Error && tvIp.isNotBlank()) pressKey("MENU") else result
     }
@@ -587,11 +586,6 @@ class WebOsClient(appContext: Context) {
         }
     }
 
-    fun changeSoundOutput(output: String) = execute(
-        "ssap://audio/changeSoundOutput",
-        JSONObject().put("output", output)
-    )
-
     fun showToast(message: String) = execute(
         "ssap://system.notifications/createToast",
         JSONObject().put("message", message)
@@ -610,11 +604,7 @@ class WebOsClient(appContext: Context) {
             if (s.awaitReady(4000) == CmdState.READY && active.get()) {
                 subId = s.subscribe("ssap://audio/getVolume") { frame, _ ->
                     val p = frame.optJSONObject("payload") ?: return@subscribe
-                    val nested = p.optJSONObject("volumeStatus")
-                    val src = nested ?: p
-                    val vol = src.optInt("volume", -1).takeIf { it >= 0 } ?: return@subscribe
-                    val muted = nested?.optBoolean("muteStatus", false) ?: p.optBoolean("muted", false)
-                    listener(VolumeState(vol, muted))
+                    VolumeState.from(p)?.let(listener)
                 }
             }
         }.start()
@@ -624,7 +614,4 @@ class WebOsClient(appContext: Context) {
         }
     }
 
-    companion object {
-        private val TV_OWN_OUTPUTS = setOf("tv_speaker", "tv_speaker_bluetooth", "tv_external_speaker")
-    }
 }

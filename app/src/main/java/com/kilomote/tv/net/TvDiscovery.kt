@@ -14,6 +14,7 @@ import java.net.URL
 import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
@@ -67,19 +68,20 @@ object TvDiscovery {
     private fun discoverIps(context: Context): List<String> {
         val results = Collections.synchronizedSet(LinkedHashSet<String>())
         val network = LanNetwork.get(context)
-        val local = getLocalIp(context, network)
-        val tethered = LanNetwork.tetheredAddresses(context)
-            .filter { local == null || !it.address.copyOf(3).contentEquals(local.address.copyOf(3)) }
-        val latch = CountDownLatch(2 + 2 * tethered.size)
+        val local = LanNetwork.subnets(context, network)
+        val tethered = LanNetwork.tetheredSubnets(context)
+        val latch = CountDownLatch(1 + local.size + 2 * tethered.size)
 
         Thread { ssdpScan(context, network, results); latch.countDown() }.start()
-        Thread { local?.let { portScan(it, network, results) }; latch.countDown() }.start()
-        for (t in tethered) {
-            Thread { ssdpScanFrom(context, t, results); latch.countDown() }.start()
-            Thread { portScan(t, null, results); latch.countDown() }.start()
+        for (subnet in local) {
+            Thread { portScan(subnet, network, results); latch.countDown() }.start()
+        }
+        for (subnet in tethered) {
+            Thread { ssdpScanFrom(context, subnet.address, results); latch.countDown() }.start()
+            Thread { portScan(subnet, null, results); latch.countDown() }.start()
         }
         latch.await(SCAN_MS + 1000, TimeUnit.MILLISECONDS)
-        return results.toList()
+        return synchronized(results) { results.toList() }
     }
 
     private fun ssdpScan(context: Context, network: Network?, out: MutableSet<String>) {
@@ -139,24 +141,25 @@ object TvDiscovery {
         }
     }
 
-    private fun portScan(local: Inet4Address, network: Network?, out: MutableSet<String>) {
-        val bytes = local.address
-        val prefix = "${bytes[0].toInt() and 0xFF}.${bytes[1].toInt() and 0xFF}.${bytes[2].toInt() and 0xFF}"
-        val self = local.hostAddress
-        val pool = Executors.newFixedThreadPool(32)
-        val latch = CountDownLatch(254)
-        for (i in 1..254) {
-            val ip = "$prefix.$i"
+    private fun portScan(subnet: Ipv4Subnet, network: Network?, out: MutableSet<String>) {
+        val hosts = subnet.hosts
+        val workers = minOf(32L, hosts.last - hosts.first + 1).toInt()
+        val pool = Executors.newFixedThreadPool(workers)
+        val next = AtomicLong(hosts.first)
+        val deadline = android.os.SystemClock.elapsedRealtime() + SCAN_MS
+        repeat(workers) {
             pool.execute {
-                try {
-                    if (ip != self && isWebOsTv(ip, network, timeoutMs = 250)) out.add(ip)
-                } finally {
-                    latch.countDown()
+                while (android.os.SystemClock.elapsedRealtime() < deadline) {
+                    val n = next.getAndIncrement()
+                    if (n > hosts.last) break
+                    val host = Ipv4Subnet.addressOf(n)
+                    val ip = host.hostAddress ?: continue
+                    if (host != subnet.address && isWebOsTv(ip, network, timeoutMs = 250)) out.add(ip)
                 }
             }
         }
-        latch.await(SCAN_MS, TimeUnit.MILLISECONDS)
-        pool.shutdownNow()
+        pool.shutdown()
+        pool.awaitTermination(SCAN_MS + 250, TimeUnit.MILLISECONDS)
     }
 
     private fun isWebOsTv(ip: String, network: Network?, timeoutMs: Int = 500): Boolean = try {
@@ -169,15 +172,4 @@ object TvDiscovery {
         false
     }
 
-    @Suppress("DEPRECATION")
-    private fun getLocalIp(context: Context, network: Network?): Inet4Address? {
-        if (network != null) {
-            val cm = context.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
-            val addr = cm.getLinkProperties(network)?.linkAddresses
-                ?.map { it.address }?.filterIsInstance<Inet4Address>()
-                ?.firstOrNull { !it.isLoopbackAddress }
-            if (addr != null) return addr
-        }
-        return null
-    }
 }

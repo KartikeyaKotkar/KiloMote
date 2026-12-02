@@ -64,8 +64,9 @@ class MainActivity : Activity() {
     private var stopWatchingVol: (() -> Unit)? = null
     @Volatile private var tvOn = false
     @Volatile private var screenOff = false
-    @Volatile private var currentVol = 20
-    @Volatile private var currentBrt = 50
+    private var currentVol: Int? = null
+    private var currentBrt: Int? = null
+    @Volatile private var sessionGeneration = 0
     private var padMode = false
     private var numpadOpen = false
     private var bottomMode = 0 // 0 = tools, 1 = media, 2 = colors
@@ -128,12 +129,15 @@ class MainActivity : Activity() {
         if (prefs.getBoolean("keep_screen_on", false)) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         padMode = prefs.getBoolean("touchpad_instead_of_dpad", false)
+        currentVol = null
+        currentBrt = null
         buildUi()
         refreshConnection()
     }
 
     override fun onPause() {
         super.onPause()
+        sessionGeneration++
         holds.clear()
         stopWatching?.invoke(); stopWatching = null
         stopWatchingFg?.invoke(); stopWatchingFg = null
@@ -203,8 +207,7 @@ class MainActivity : Activity() {
             }
             for (index in rowStart until minOf(rowStart + 4, shortcutCount)) {
                 val sc = shortcuts[index]
-                val (bg, fg) = appBrandColors(sc.id, sc.label, p)
-                val btn = textPill(sc.label, bg, fg, p, 1f, 12.5f) { Thread { client.launchApp(sc.id) }.start() }.apply {
+                val btn = textPill(sc.label, p.surfaceHigh, p.ink, p, 1f, 12.5f) { Thread { client.launchApp(sc.id) }.start() }.apply {
                     if (index > rowStart) (layoutParams as LinearLayout.LayoutParams).marginStart = dp(this@MainActivity, 6)
                 }
                 appRow.addView(btn)
@@ -221,8 +224,7 @@ class MainActivity : Activity() {
             }
         }
         val volPill = buildVerticalPill("VOL", p.accent, p, true) { lvl ->
-            currentVol = lvl
-            Thread { if (client.volumeNeedsKeys) client.settleVolume(lvl) else client.setVolume(lvl) }.start()
+            changeLevel(true, lvl)
         }
         val centerStage = object : FrameLayout(this) {
             override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -247,8 +249,7 @@ class MainActivity : Activity() {
 
         val useCh = prefs.getBoolean("use_channel_bar", false)
         val rightPill = if (useCh) buildChannelPill(p) else buildVerticalPill("BRT", 0xFFE8A33D.toInt(), p, false) { lvl ->
-            currentBrt = lvl
-            Thread { client.setBrightness(lvl) }.start()
+            changeLevel(false, lvl)
         }
         centerRow.addView(volPill); centerRow.addView(centerStage); centerRow.addView(rightPill)
         mainCol.addView(centerRow)
@@ -324,9 +325,9 @@ class MainActivity : Activity() {
                 "Colors" to { toggleBottomMode(2) }
             ).apply { (layoutParams as LinearLayout.LayoutParams).bottomMargin = dp(this@MainActivity, 6) })
             addView(toolRow(
-                "Picture" to { showPicturePicker() },
-                "Sound" to { openSoundSettings() },
-                "Audio" to { showAudioOutputPicker() },
+                "Picture" to { openTvSettings("picture", "Choose your picture mode on the TV") },
+                "Sound" to { openTvSettings("sound", "Choose your sound mode on the TV") },
+                "Audio" to { openTvSettings("sound", "Choose Sound Out in the TV’s Sound settings") },
                 "Msg TV" to { showTvMessageDialog() }
             ))
         }
@@ -489,7 +490,7 @@ class MainActivity : Activity() {
             setColor(Color.argb(72, Color.red(fillColor), Color.green(fillColor), Color.blue(fillColor)))
         }
         val clip = ClipDrawable(fillShape, Gravity.BOTTOM, ClipDrawable.VERTICAL).apply {
-            level = (if (isVol) currentVol else currentBrt) * 100
+            level = ((if (isVol) currentVol else currentBrt) ?: 0) * 100
         }
         if (isVol) volFill = clip else brtFill = clip
 
@@ -498,7 +499,7 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(dp(context, 48), dp(context, 252))
         }
         val lbl = TextView(this).apply {
-            text = "$tag\n${if (isVol) currentVol else currentBrt}"
+            text = "$tag\n${(if (isVol) currentVol else currentBrt) ?: "—"}"
             textSize = 11f; typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             gravity = Gravity.CENTER; setTextColor(p.ink)
             layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER)
@@ -516,6 +517,7 @@ class MainActivity : Activity() {
         })
 
         var downY = 0f; var dragging = false
+        var dragLevel = 0
         pill.setOnTouchListener { v, ev ->
             val h = v.height.coerceAtLeast(1)
             when (ev.actionMasked) {
@@ -526,18 +528,27 @@ class MainActivity : Activity() {
                         val pct = ((1f - (ev.y / h)) * 100).toInt().coerceIn(0, 100)
                         clip.level = pct * 100
                         lbl.text = "$tag\n$pct"
-                        if (isVol) currentVol = pct else currentBrt = pct
+                        dragLevel = pct
                     }
                     true
                 }
                 MotionEvent.ACTION_UP -> {
                     KiloMoteTheme.haptic(v)
-                    if (dragging) onCommit(if (isVol) currentVol else currentBrt)
-                    else if (ev.y < h / 2f) {
-                        if (isVol) stepVolume(+1) else onCommit((currentBrt + 5).coerceAtMost(100))
+                    val direction = if (ev.y < h / 2f) 1 else -1
+                    if (!isVol && currentBrt == null) {
+                        updateLevel(false, null)
+                        openTvSettings("picture", "Adjust brightness in the TV’s Picture settings")
+                    } else if (dragging) {
+                        onCommit(dragLevel)
+                    } else if (isVol) {
+                        stepVolume(direction)
                     } else {
-                        if (isVol) stepVolume(-1) else onCommit((currentBrt - 5).coerceAtLeast(0))
+                        currentBrt?.let { onCommit((it + 5 * direction).coerceIn(0, 100)) }
                     }
+                    true
+                }
+                MotionEvent.ACTION_CANCEL -> {
+                    updateLevel(isVol, if (isVol) currentVol else currentBrt)
                     true
                 }
                 else -> false
@@ -560,14 +571,6 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
             setOnClickListener { KiloMoteTheme.haptic(it); sendKey("CHANNELDOWN") }
         })
-    }
-
-    private fun appBrandColors(id: String, label: String, p: Palette): Pair<Int, Int> = when {
-        id.contains("youtube", true) || label.equals("YouTube", true) -> 0xFFC4161C.toInt() to Color.WHITE
-        id.contains("netflix", true) || label.equals("Netflix", true) -> 0xFF9E0B10.toInt() to Color.WHITE
-        id.contains("amazon", true) || label.contains("Prime", true) -> 0xFF006B9E.toInt() to Color.WHITE
-        id.contains("disney", true) || label.contains("Disney", true) -> 0xFF0B1E6D.toInt() to Color.WHITE
-        else -> p.surfaceHigh to p.ink
     }
 
     private fun iconLabelPill(iconRes: Int, label: String, fg: Int, weight: Float, bgDrawable: Drawable, onTap: () -> Unit): LinearLayout =
@@ -631,59 +634,81 @@ class MainActivity : Activity() {
 
     private fun refreshConnection() {
         val p = KiloMoteTheme.palette(this)
+        val generation = sessionGeneration
         Thread {
             val presence = client.probePresence(2000)
-            if (presence is WebOsClient.Presence.On) client.warmPointerSession()
-            val state = if (presence is WebOsClient.Presence.On) client.getTvState() else null
+            val online = presence is WebOsClient.Presence.On
+            if (online) client.warmPointerSession()
+            val state = if (online) client.getTvState() else null
             uiHandler.post {
-                if (isFinishing) return@post
+                if (generation != sessionGeneration || isFinishing) return@post
                 updatePresenceUi(presence, p)
-                state?.volume?.let { updateVolumeUi(it) }
-                state?.brightness?.let { b ->
-                    currentBrt = b
-                    if (::brtText.isInitialized) { brtText.text = "BRT\n$b"; brtFill.level = b * 100 }
-                }
+                updateLevel(true, state?.volume)
+                updateLevel(false, state?.brightness)
+                stopWatching = client.watchPower { live -> uiHandler.post {
+                    if (generation == sessionGeneration) updatePresenceUi(live, p)
+                } }
+                stopWatchingVol = client.watchVolume { live -> uiHandler.post {
+                    if (generation == sessionGeneration) updateLevel(true, live.volume)
+                } }
             }
-            stopWatching = client.watchPower { live -> uiHandler.post { if (!isFinishing) updatePresenceUi(live, p) } }
-            stopWatchingFg = client.watchForegroundApp { appId ->
-                uiHandler.post {
-                    if (!isFinishing && ::tvTitleText.isInitialized) {
+            val titles = if (online) client.listApps().associate { it.id to it.title } else emptyMap()
+            uiHandler.post {
+                if (generation != sessionGeneration || isFinishing) return@post
+                stopWatchingFg = client.watchForegroundApp { id -> uiHandler.post {
+                    if (generation == sessionGeneration) {
                         val base = TvStore.activeName(prefs)
-                        tvTitleText.text = if (appId != null) "$base · ${friendlyAppName(appId)} ▾" else "$base ▾"
+                        val title = titles[id] ?: id
+                        tvTitleText.text = if (title == null) "$base ▾" else "$base · $title ▾"
                     }
-                }
-            }
-            stopWatchingVol = client.watchVolume { st ->
-                uiHandler.post { if (!isFinishing) updateVolumeUi(st.volume) }
+                } }
             }
         }.start()
     }
 
     private fun stepVolume(delta: Int) {
-        updateVolumeUi((currentVol + delta).coerceIn(0, 100))
         sendKey(if (delta > 0) "VOLUMEUP" else "VOLUMEDOWN")
     }
 
-    private fun updateVolumeUi(v: Int) {
-        currentVol = v
-        if (::volText.isInitialized) {
-            volText.text = "VOL\n$v"
-            volFill.level = v * 100
+    private fun changeLevel(isVolume: Boolean, target: Int) {
+        val generation = sessionGeneration
+        keyExecutor.execute {
+            if (generation != sessionGeneration) return@execute
+            val result = if (isVolume) client.setVolume(target) else client.setBrightness(target)
+            val actual = if (isVolume) client.getVolume()?.volume else client.getBrightness()
+            uiHandler.post {
+                if (generation != sessionGeneration || isFinishing) return@post
+                updateLevel(isVolume, actual)
+                val message = when (result) {
+                    is WebOsClient.Result.Error -> result.message
+                    WebOsClient.Result.NeedsPairing -> "Accept pairing on TV"
+                    WebOsClient.Result.Success -> null
+                }
+                if (message != null) Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
-    private fun friendlyAppName(appId: String): String = when {
-        appId.contains("youtube", true) -> "YouTube"
-        appId.contains("netflix", true) -> "Netflix"
-        appId.contains("amazon", true) -> "Prime"
-        appId.contains("disney", true) -> "Disney+"
-        appId.contains("livetv", true) -> "Live TV"
-        appId.contains("hdmi", true) -> appId.substringAfterLast('.').uppercase()
-        else -> appId.substringAfterLast('.').replaceFirstChar { it.uppercase() }
+    private fun updateLevel(isVolume: Boolean, value: Int?) {
+        if (isVolume) {
+            currentVol = value
+            volText.text = "VOL\n${value ?: "—"}"
+            volFill.level = (value ?: 0) * 100
+        } else {
+            currentBrt = value
+            if (::brtText.isInitialized) {
+                brtText.text = "BRT\n${value ?: "—"}"
+                brtFill.level = (value ?: 0) * 100
+            }
+        }
     }
 
     private fun updatePresenceUi(presence: WebOsClient.Presence, p: Palette) {
         val dot = statusDot.background as? GradientDrawable ?: return
+        if (presence !is WebOsClient.Presence.On) {
+            updateLevel(true, null)
+            updateLevel(false, null)
+        }
         when (presence) {
             is WebOsClient.Presence.On -> { tvOn = true; screenOff = presence.screenOff; dot.setColor(p.okGreen) }
             is WebOsClient.Presence.NeedsPairing -> { tvOn = false; dot.setColor(0xFFE8A33D.toInt()) }
@@ -712,39 +737,10 @@ class MainActivity : Activity() {
         }.start()
     }
 
-    private fun showPicturePicker() {
-        val modes = listOf(
-            "vivid" to "Vivid",
-            "normal" to "Standard",
-            "eco" to "APS / Eco",
-            "cinema" to "Cinema",
-            "sports" to "Sports",
-            "game" to "Game Optimizer",
-            "filmMaker" to "Filmmaker Mode",
-            "expert1" to "ISF Expert (Bright)",
-            "expert2" to "ISF Expert (Dark)"
-        )
+    private fun openTvSettings(target: String, instructions: String) {
         Thread {
-            val current = client.getPictureMode()
-            runOnUiThread {
-                val labels = modes.map { (id, name) -> if (id.equals(current, true)) "✓ $name" else name }.toTypedArray()
-                AlertDialog.Builder(this).setTitle("Picture Mode").setItems(labels) { _, i ->
-                    val chosen = modes[i]
-                    Thread {
-                        val res = client.setPictureMode(chosen.first)
-                        if (res is WebOsClient.Result.Error) {
-                            runOnUiThread { Toast.makeText(this, res.message, Toast.LENGTH_SHORT).show() }
-                        }
-                    }.start()
-                }.show()
-            }
-        }.start()
-    }
-
-    private fun openSoundSettings() {
-        Thread {
-            val message = when (val result = client.openSoundSettings()) {
-                WebOsClient.Result.Success -> "Choose your sound mode in the TV’s Sound settings"
+            val message = when (val result = client.openSettings(target)) {
+                WebOsClient.Result.Success -> instructions
                 WebOsClient.Result.NeedsPairing -> "Accept pairing on TV"
                 is WebOsClient.Result.Error -> result.message
             }
@@ -752,19 +748,6 @@ class MainActivity : Activity() {
                 if (!isFinishing) Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
             }
         }.start()
-    }
-
-    private fun showAudioOutputPicker() {
-        val outputs = arrayOf(
-            "tv_speaker" to "TV Speaker",
-            "external_arc" to "HDMI ARC",
-            "external_optical" to "Optical",
-            "bt_soundbar" to "Bluetooth",
-            "headphone" to "Headphones"
-        )
-        AlertDialog.Builder(this).setTitle("Audio Output").setItems(outputs.map { it.second }.toTypedArray()) { _, i ->
-            Thread { client.changeSoundOutput(outputs[i].first) }.start()
-        }.show()
     }
 
     private fun showTvMessageDialog() {

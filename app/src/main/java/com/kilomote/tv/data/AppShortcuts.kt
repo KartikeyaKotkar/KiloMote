@@ -7,15 +7,8 @@ import org.json.JSONObject
 object AppShortcuts {
     data class Shortcut(val id: String, val label: String)
 
-    val DEFAULTS = listOf(
-        Shortcut("netflix", "Netflix"),
-        Shortcut("youtube.leanback.v4", "YouTube"),
-        Shortcut("amazon", "Prime"),
-        Shortcut("com.disney.disneyplus-prod", "Disney+")
-    )
-
     fun get(prefs: SharedPreferences): List<Shortcut> {
-        val raw = prefs.getString(TvStore.shortcutsKey(prefs), null) ?: return DEFAULTS
+        val raw = prefs.getString(TvStore.shortcutsKey(prefs), null) ?: return emptyList()
         return runCatching {
             val arr = JSONArray(raw)
             (0 until arr.length()).mapNotNull { i ->
@@ -24,7 +17,7 @@ object AppShortcuts {
                 val label = o.optString("label")
                 if (id.isNotEmpty() && label.isNotEmpty()) Shortcut(id, label) else null
             }
-        }.getOrDefault(DEFAULTS)
+        }.getOrDefault(emptyList())
     }
 
     fun set(prefs: SharedPreferences, list: List<Shortcut>) {
