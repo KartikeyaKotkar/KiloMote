@@ -43,19 +43,19 @@ object RemoraTheme {
                 if (isLight) android.R.color.system_accent1_600 else android.R.color.system_accent1_200
             )
         } else {
-            if (isLight) 0xFFD92B3A.toInt() else 0xFFFF4D5A.toInt()
+            if (isLight) 0xFF00695B.toInt() else 0xFF8DE5CD.toInt()
         }
 
-        val onAccent = if (isLight) Color.WHITE else 0xFF0A0A0D.toInt()
+        val onAccent = if (isLight) Color.WHITE else 0xFF09251C.toInt()
 
         return if (isLight) {
             Palette(
                 isDark = false,
-                bg = 0xFFF7F8FA.toInt(),
-                surface = 0xFFE9ECF2.toInt(),
-                surfaceHigh = Color.WHITE,
-                ink = 0xFF111116.toInt(),
-                inkMuted = 0xFF5D606B.toInt(),
+                bg = 0xFFF2F6F4.toInt(),
+                surface = 0xFFFFFFFF.toInt(),
+                surfaceHigh = 0xFFDCEAE5.toInt(),
+                ink = 0xFF102921.toInt(),
+                inkMuted = 0xFF4F665D.toInt(),
                 accent = accent,
                 onAccent = onAccent,
                 danger = 0xFFD32F2F.toInt(),
@@ -66,20 +66,21 @@ object RemoraTheme {
             Palette(
                 isDark = true,
                 bg = Color.BLACK,
-                surface = 0xFF121217.toInt(),
-                surfaceHigh = 0xFF1D1D25.toInt(),
+                surface = 0xFF14221E.toInt(),
+                surfaceHigh = 0xFF263A33.toInt(),
                 ink = Color.WHITE,
-                inkMuted = 0xFF8E909C.toInt(),
+                inkMuted = 0xFFACC2B7.toInt(),
                 accent = accent,
                 onAccent = onAccent,
-                danger = 0xFFFF5252.toInt(),
-                okGreen = 0xFF4CAF50.toInt(),
+                danger = 0xFFFFA598.toInt(),
+                okGreen = 0xFF77D699.toInt(),
                 border = 0x1FFFFFFF
             )
         }
     }
 
     fun applySystemBars(activity: Activity, p: Palette) {
+        activity.setTheme(if (p.isDark) android.R.style.Theme_Material_NoActionBar else android.R.style.Theme_Material_Light_NoActionBar)
         activity.window.decorView.setBackgroundColor(p.bg)
         @Suppress("DEPRECATION")
         run {
@@ -96,6 +97,16 @@ object RemoraTheme {
                 insets
             }
         }
+    }
+
+    fun heading(context: Context, title: String, p: Palette) = android.widget.TextView(context).apply {
+        text = title
+        textSize = 32f
+        letterSpacing = -0.035f
+        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+        setTextColor(p.ink)
+        setPadding(0, 0, 0, dp(context, 12))
+        if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
     }
 
     fun rippleSurface(fill: Int, radiusPx: Float, rippleColor: Int, strokePx: Int = 0, strokeColor: Int = 0): Drawable {
