@@ -1,6 +1,6 @@
 # Remora
 
-Remora turns an Android phone into a local-network remote for LG webOS TVs. Navigate by touch or D-pad, adjust volume with the phone’s hardware keys, and switch between saved TVs. Requires Android 8.0 or later.
+Remora is a lightweight Android remote for LG webOS TVs. The release APK on `main` measures about **74 KiB**. Navigate by touch or D-pad, adjust volume with the phone’s hardware keys, and switch between saved TVs. Requires Android 8.0 or later.
 
 <img align="right" src="docs/remote-preview.png" width="210" alt="Remote design preview showing the TV selector, volume and brightness sliders, directional pad, and shortcut buttons">
 
