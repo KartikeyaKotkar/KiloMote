@@ -4,11 +4,11 @@ class PointerQueue {
     enum class Kind { KEY, CLICK, SCROLL }
     data class Entry(val frame: String, val kind: Kind, val name: String? = null, val dx: Int = 0, val dy: Int = 0)
 
-    private val queue = ArrayDeque<Entry>()
+    private val queue = ArrayList<Entry>()
 
     fun enqueue(entry: Entry): Boolean {
         if (queue.size >= MAX_QUEUED) return false
-        queue.addLast(entry)
+        queue.add(entry)
         return true
     }
 
