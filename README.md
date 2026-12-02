@@ -1,4 +1,4 @@
-# Remora
+# <img src="docs/remora-logo.svg" width="44" height="44" alt=""> Remora
 
 Remora is a lightweight Android remote for LG webOS TVs. The release APK on `main` measures about **74 KiB**. Navigate by touch or D-pad, adjust volume with the phone’s hardware keys, and switch between saved TVs. Requires Android 8.0 or later.
 
