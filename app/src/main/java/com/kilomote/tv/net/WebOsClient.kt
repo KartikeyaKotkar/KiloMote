@@ -547,6 +547,32 @@ class WebOsClient(appContext: Context) {
 
     fun launchApp(appId: String) = execute("ssap://system.launcher/launch", JSONObject().put("id", appId))
 
+    enum class Mode(val category: String, val key: String, val title: String) {
+        PICTURE("picture", "pictureMode", "Picture mode"),
+        SOUND("sound", "soundMode", "Sound mode")
+    }
+
+    fun modeChoices(mode: Mode): kotlin.Result<List<Pair<String, String>>> {
+        val request = JSONObject().put("category", mode.category).put("key", mode.key)
+        val reply = commandSession().send("ssap://settings/getSystemSettingValues", request)
+        return when (reply) {
+            is CmdReply.Ok -> kotlin.Result.success(selectableModes(reply.payload))
+            CmdReply.NeedsPairing -> kotlin.Result.failure(IllegalStateException("Accept pairing on the TV."))
+            is CmdReply.Error -> kotlin.Result.failure(IllegalStateException(reply.message))
+        }
+    }
+
+    fun currentMode(mode: Mode): String? {
+        val request = JSONObject().put("category", mode.category).put("keys", JSONArray().put(mode.key))
+        val reply = commandSession().send("ssap://settings/getSystemSettings", request)
+        return (reply as? CmdReply.Ok)?.payload?.optJSONObject("settings")?.opt(mode.key) as? String
+    }
+
+    fun applyMode(mode: Mode, value: String): Result = execute(
+        "ssap://settings/setSystemSettings",
+        JSONObject().put("category", mode.category).put("settings", JSONObject().put(mode.key, value))
+    )
+
     fun openSettings(target: String): Result {
         val result = execute("ssap://system.launcher/launch", JSONObject().apply {
             put("id", "com.palm.app.settings")

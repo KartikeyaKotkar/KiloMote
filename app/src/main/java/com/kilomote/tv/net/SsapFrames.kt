@@ -31,3 +31,17 @@ fun keyboardTextLengthOf(frame: JSONObject): Int? {
     val widget = frame.optJSONObject("payload")?.optJSONObject("currentWidget") ?: return null
     return if (widget.has("surroundingTextLength")) widget.optInt("surroundingTextLength") else null
 }
+
+internal fun selectableModes(payload: JSONObject?): List<Pair<String, String>> {
+    val values = payload?.optJSONObject("values") ?: return emptyList()
+    val entries = values.optJSONArray("arrayExt") ?: values.optJSONArray("array") ?: return emptyList()
+    val choices = linkedMapOf<String, String>()
+    for (i in 0 until entries.length()) {
+        val entry = entries.opt(i)
+        val detail = entry as? JSONObject
+        if (detail != null && (!detail.optBoolean("active", true) || !detail.optBoolean("visible", true))) continue
+        val id = (entry as? String ?: detail?.opt("value") as? String)?.takeIf { it.isNotBlank() } ?: continue
+        choices[id] = (detail?.opt("displayName") as? String)?.takeIf { it.isNotBlank() } ?: id
+    }
+    return choices.toList()
+}

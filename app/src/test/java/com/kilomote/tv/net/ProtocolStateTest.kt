@@ -10,6 +10,18 @@ import org.junit.Test
 class ProtocolStateTest {
 
     @Test
+    fun modePickerPreservesTvIdsAndFiltersUnavailableModes() {
+        val reply = JSONObject("""{"values":{"arrayExt":[
+            {"value":"custom_7","displayName":"Personalised Sound (Rich)"},
+            {"value":"locked","active":false},{"value":"hidden","visible":false},
+            {"value":"standard"},{"value":"standard"},{}
+        ]}}""")
+        assertEquals(listOf("custom_7" to "Personalised Sound (Rich)", "standard" to "standard"), selectableModes(reply))
+        assertEquals(listOf("hdr" to "hdr"), selectableModes(JSONObject("""{"values":{"array":["hdr"]}}""")))
+        assertTrue(selectableModes(null).isEmpty())
+    }
+
+    @Test
     fun ssapFrameHelpersHandleErrorsAndKeyboardFocus() {
         val errFrame = JSONObject("""{"type":"error","error":"401 insufficient permission","payload":{}}""")
         assertTrue(isPermissionError(frameErrorText(errFrame)!!))
