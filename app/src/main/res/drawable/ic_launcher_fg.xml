@@ -3,11 +3,9 @@
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
     <group android:pivotX="54" android:pivotY="54" android:scaleX="0.66" android:scaleY="0.66">
-        <path android:fillColor="#8DE5CD"
-            android:pathData="M44 49C44 43.4772 39.5228 39 34 39C28.4772 39 24 43.4772 24 49V84C24 89.5228 28.4772 94 34 94C39.5228 94 44 89.5228 44 84V49Z" />
-        <path android:fillColor="#8DE5CD"
-            android:pathData="M70 14L84 27L59 54L84 81L70 94L34 54L70 14Z" />
+        <path android:fillColor="#8DE5CD" android:fillType="evenOdd"
+            android:pathData="M32 21H46Q49 21 48.5 24L45 46L66 24Q69 21 73 21H89Q92 21 90 24L60 55L79 84Q81 87 77 87H60Q56 87 54 84L42 65L39 83Q38.5 87 34 87H20Q17 87 17.5 84L27 26Q28 21 32 21Z M43 32A6 6 0 1 0 31 32A6 6 0 1 0 43 32Z" />
         <path android:fillColor="#FF786C"
-            android:pathData="M34 33C39.5228 33 44 28.5228 44 23C44 17.4772 39.5228 13 34 13C28.4772 13 24 17.4772 24 23C24 28.5228 28.4772 33 34 33Z" />
+            android:pathData="M40 32A3 3 0 1 1 34 32A3 3 0 1 1 40 32Z" />
     </group>
 </vector>

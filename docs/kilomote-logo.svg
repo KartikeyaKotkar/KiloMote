@@ -1,6 +1,6 @@
-<svg width="108" height="108" viewBox="0 0 108 108" fill="none" xmlns="http://www.w3.org/2000/svg">
-<rect width="108" height="108" rx="24" fill="#11251F"/>
-<path d="M44 49C44 43.4772 39.5228 39 34 39C28.4772 39 24 43.4772 24 49V84C24 89.5228 28.4772 94 34 94C39.5228 94 44 89.5228 44 84V49Z" fill="#8DE5CD"/>
-<path d="M70 14L84 27L59 54L84 81L70 94L34 54L70 14Z" fill="#8DE5CD"/>
-<path d="M34 33C39.5228 33 44 28.5228 44 23C44 17.4772 39.5228 13 34 13C28.4772 13 24 17.4772 24 23C24 28.5228 28.4772 33 34 33Z" fill="#FF786C"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108">
+  <title>KiloMote</title>
+  <rect width="108" height="108" rx="24" fill="#11251F"/>
+  <path fill="#8DE5CD" fill-rule="evenodd" d="M32 21H46Q49 21 48.5 24L45 46L66 24Q69 21 73 21H89Q92 21 90 24L60 55L79 84Q81 87 77 87H60Q56 87 54 84L42 65L39 83Q38.5 87 34 87H20Q17 87 17.5 84L27 26Q28 21 32 21Z M43 32A6 6 0 1 0 31 32A6 6 0 1 0 43 32Z"/>
+  <path fill="#FF786C" d="M40 32A3 3 0 1 1 34 32A3 3 0 1 1 40 32Z"/>
 </svg>
