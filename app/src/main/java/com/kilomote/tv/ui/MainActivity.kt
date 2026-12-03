@@ -72,7 +72,9 @@ class MainActivity : Activity() {
     private var bottomMode = 0 // 0 = tools, 1 = media, 2 = colors
 
     private lateinit var statusDot: View
-    private lateinit var tvTitleText: TextView
+    private lateinit var tvStatusText: TextView
+    private var foregroundTitle: String? = null
+    private var modeDialog: AlertDialog? = null
     private lateinit var volText: TextView
     private lateinit var volFill: ClipDrawable
     private lateinit var brtText: TextView
@@ -138,6 +140,8 @@ class MainActivity : Activity() {
     override fun onPause() {
         super.onPause()
         sessionGeneration++
+        modeDialog?.dismiss()
+        modeDialog = null
         holds.clear()
         stopWatching?.invoke(); stopWatching = null
         stopWatchingFg?.invoke(); stopWatchingFg = null
@@ -157,13 +161,13 @@ class MainActivity : Activity() {
         // ── 1. Top Header: TV Status Pill + Settings ─────────────────────────
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 52))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
         }
         val tvChip = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            background = KiloMoteTheme.rippleSurface(p.surface, dpf(this@MainActivity, 22f), p.border)
-            setPadding(dp(this@MainActivity, 14), 0, dp(this@MainActivity, 16), 0)
-            layoutParams = LinearLayout.LayoutParams(0, dp(context, 48), 1f)
+            background = KiloMoteTheme.rippleSurface(p.bg, dpf(context, 12f), p.border)
+            setPadding(dp(context, 4), dp(context, 8), dp(context, 8), dp(context, 8))
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             enableExpressivePress()
             setOnClickListener { KiloMoteTheme.haptic(it); showTvSwitcher() }
         }
@@ -173,14 +177,32 @@ class MainActivity : Activity() {
                 marginEnd = dp(this@MainActivity, 8)
             }
         }
-        tvChip.addView(statusDot)
-        tvTitleText = TextView(this).apply {
+        val deviceText = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        deviceText.addView(TextView(this).apply {
             text = "${TvStore.activeName(prefs)} ▾"
-            textSize = 20f; typeface = Typeface.create("sans-serif-medium", Typeface.BOLD); setTextColor(p.ink)
+            textSize = 23f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            letterSpacing = -0.025f
+            setTextColor(p.ink)
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        })
+        val statusLine = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        statusLine.addView(statusDot)
+        foregroundTitle = null
+        tvStatusText = TextView(this).apply {
+            text = "Connecting…"
+            textSize = 13f
+            setTextColor(p.inkMuted)
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
         }
-        tvChip.addView(tvTitleText)
+        statusLine.addView(tvStatusText)
+        deviceText.addView(statusLine)
+        tvChip.addView(deviceText)
         val gearBtn = ImageView(this).apply {
             contentDescription = "Settings"
             setImageResource(R.drawable.ic_settings); imageTintList = ColorStateList.valueOf(p.ink)
@@ -325,8 +347,8 @@ class MainActivity : Activity() {
                 "Colors" to { toggleBottomMode(2) }
             ).apply { (layoutParams as LinearLayout.LayoutParams).bottomMargin = dp(this@MainActivity, 6) })
             addView(toolRow(
-                "Picture" to { openTvSettings("picture", "Choose your picture mode on the TV") },
-                "Sound" to { openTvSettings("sound", "Choose your sound mode on the TV") },
+                "Picture" to { showModes(WebOsClient.Mode.PICTURE) },
+                "Sound" to { showModes(WebOsClient.Mode.SOUND) },
                 "Audio" to { openTvSettings("sound", "Choose Sound Out in the TV’s Sound settings") },
                 "Msg TV" to { showTvMessageDialog() }
             ))
@@ -393,7 +415,10 @@ class MainActivity : Activity() {
 
     private fun buildGoogleStyleDpad(p: Palette): View {
         val ring = FrameLayout(this).apply {
-            background = KiloMoteTheme.circleSurface(p.surface, p.border, dp(this@MainActivity, 1), p.border)
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(p.surfaceHigh, p.surface)).apply {
+                shape = GradientDrawable.OVAL
+                setStroke(dp(context, 1), p.border)
+            }
         }
         fun chevron(rot: Float, key: String, grav: Int): ImageView = ImageView(this).apply {
             setImageResource(R.drawable.ic_back)
@@ -416,6 +441,15 @@ class MainActivity : Activity() {
         ring.addView(chevron(270f, "DOWN", Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
         ring.addView(chevron(0f, "LEFT", Gravity.START or Gravity.CENTER_VERTICAL))
         ring.addView(chevron(180f, "RIGHT", Gravity.END or Gravity.CENTER_VERTICAL))
+
+        ring.addView(View(this).apply {
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(p.surface)
+                setStroke(dp(context, 1), p.border)
+            }
+        }, FrameLayout.LayoutParams(dp(this, 92), dp(this, 92), Gravity.CENTER))
 
         val okCenter = TextView(this).apply {
             text = "OK"
@@ -657,9 +691,8 @@ class MainActivity : Activity() {
                 if (generation != sessionGeneration || isFinishing) return@post
                 stopWatchingFg = client.watchForegroundApp { id -> uiHandler.post {
                     if (generation == sessionGeneration) {
-                        val base = TvStore.activeName(prefs)
-                        val title = titles[id] ?: id
-                        tvTitleText.text = if (title == null) "$base ▾" else "$base · $title ▾"
+                        foregroundTitle = titles[id] ?: id
+                        if (tvOn) tvStatusText.text = foregroundTitle ?: "Connected"
                     }
                 } }
             }
@@ -709,6 +742,11 @@ class MainActivity : Activity() {
             updateLevel(true, null)
             updateLevel(false, null)
         }
+        tvStatusText.text = when (presence) {
+            is WebOsClient.Presence.On -> foregroundTitle ?: "Connected"
+            WebOsClient.Presence.NeedsPairing -> "Pairing required"
+            else -> "Offline"
+        }
         when (presence) {
             is WebOsClient.Presence.On -> { tvOn = true; screenOff = presence.screenOff; dot.setColor(p.okGreen) }
             is WebOsClient.Presence.NeedsPairing -> { tvOn = false; dot.setColor(0xFFE8A33D.toInt()) }
@@ -733,6 +771,55 @@ class MainActivity : Activity() {
                 else AlertDialog.Builder(this).setTitle("Input").setItems(inputs.map { it.label }.toTypedArray()) { _, i ->
                     Thread { client.setInput(inputs[i].id) }.start()
                 }.show()
+            }
+        }.start()
+    }
+
+    private fun showModes(mode: WebOsClient.Mode) {
+        val generation = sessionGeneration
+        fun available() = generation == sessionGeneration && !isFinishing
+        fun sheet(builder: AlertDialog.Builder): AlertDialog = builder
+            .setTitle(mode.title).setNegativeButton("Cancel", null).create().also {
+                modeDialog = it
+                it.window?.setGravity(Gravity.BOTTOM)
+                it.show()
+            }
+        fun fallback(message: String) {
+            sheet(AlertDialog.Builder(this).setMessage(message).setPositiveButton("TV settings") { _, _ ->
+                openTvSettings(mode.category, "Choose your mode on the TV")
+            })
+        }
+        val loading = sheet(AlertDialog.Builder(this).setMessage("Reading modes from the TV…"))
+        Thread {
+            val lookup = client.modeChoices(mode)
+            val choices = lookup.getOrNull().orEmpty()
+            val current = if (choices.isEmpty()) null else client.currentMode(mode)
+            runOnUiThread {
+                if (!available() || !loading.isShowing) return@runOnUiThread
+                loading.dismiss()
+                if (choices.isEmpty()) {
+                    fallback(lookup.exceptionOrNull()?.message ?: "The TV didn’t provide any selectable modes.")
+                } else {
+                    sheet(AlertDialog.Builder(this).setSingleChoiceItems(
+                        choices.map { it.second }.toTypedArray(), choices.indexOfFirst { it.first == current }
+                    ) { dialog, index ->
+                        dialog.dismiss()
+                        val (id, label) = choices[index]
+                        Thread {
+                            val result = client.applyMode(mode, id)
+                            val confirmed = result == WebOsClient.Result.Success && client.currentMode(mode) == id
+                            runOnUiThread applied@{
+                                if (!available()) return@applied
+                                if (confirmed) Toast.makeText(this, label, Toast.LENGTH_SHORT).show()
+                                else fallback(when (result) {
+                                    WebOsClient.Result.NeedsPairing -> "Accept pairing on the TV."
+                                    is WebOsClient.Result.Error -> result.message
+                                    WebOsClient.Result.Success -> "The TV hasn’t confirmed the change."
+                                })
+                            }
+                        }.start()
+                    })
+                }
             }
         }.start()
     }
