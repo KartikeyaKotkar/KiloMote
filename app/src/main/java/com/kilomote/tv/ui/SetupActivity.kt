@@ -85,6 +85,11 @@ class SetupActivity : Activity() {
             (layoutParams as LinearLayout.LayoutParams).marginStart = dp(this@SetupActivity, 10)
         })
         root.addView(btnRow)
+        root.addView(actionButton("Privacy policy", p.surface, p.ink, p) { openPrivacyPolicy() }.apply {
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(context, 48)).apply {
+                topMargin = dp(context, 8)
+            }
+        })
 
         setContentView(root)
         scan()

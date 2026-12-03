@@ -165,6 +165,8 @@ class SettingsActivity : Activity() {
                 "Local network only · No ads · No tracking\n\nKiloMote is independent of LG Electronics. LG and webOS are trademarks of LG Electronics.",
                 null
             ) {}
+            addView(divider())
+            navRow(this, "Privacy policy") { openPrivacyPolicy() }
         }
 
         setContentView(ScrollView(this).apply { setBackgroundColor(p.bg); addView(root) })

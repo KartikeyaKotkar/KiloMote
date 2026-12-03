@@ -36,7 +36,7 @@ For a second TV, open **Settings → Saved TVs → Add a TV**. Tap the TV name a
 - **Launch apps and enter text.** Pin up to eight installed TV apps in Settings. Use **Type** for a focused text field, **Msg TV** for an on-screen message, or Android’s share menu to send a link.
 - **Control power.** Use the remote, a home-screen widget, or the Quick Settings tile. Wake-on-LAN requires a TV that supports network wake and its MAC address under **Settings → Saved TVs**. Widgets also support screen-off and app shortcuts.
 
-Pairing details stay on your phone. [Privacy policy](docs/privacy.html)
+Pairing details stay on your phone. [Privacy policy](https://kartikeyakotkar.github.io/KiloMote/privacy.html)
 
 ## Build and test
 
