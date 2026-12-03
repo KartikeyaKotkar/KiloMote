@@ -2,14 +2,14 @@
   <img src="docs/kilomote-logo.svg" alt="" width="72" height="72">
 </p>
 <h1 align="center">KiloMote: Remote for LG TV</h1>
-<p align="center">A 77 KiB Android remote for LG webOS TVs. Pair over Wi-Fi and control your TV from your phone.</p>
+<p align="center">A 78 KiB Android remote for LG webOS TVs. Pair over Wi-Fi and control your TV from your phone.</p>
 <p align="center"><a href="#pair-your-tv">Pair your TV</a> · <a href="#controls">Controls</a> · <a href="#build-and-test">Build and test</a></p>
 
 <p align="center">
   <a href="docs/screenshots/dpad.png"><img src="docs/screenshots/dpad.png" width="224" alt="Dark remote with directional pad, OK button, and volume and brightness sliders"></a>
   <a href="docs/screenshots/touchpad.png"><img src="docs/screenshots/touchpad.png" width="224" alt="Light remote with circular touchpad and the same navigation controls"></a>
 </p>
-<p align="center"><em>Directional pad in dark mode and touchpad in light mode. Tap either screenshot for full resolution.</em></p>
+<p align="center"><em>Dark remote with color keys and light touchpad with playback controls. Tap either screenshot for full resolution.</em></p>
 
 <details>
 <summary>See the number pad and settings</summary>
