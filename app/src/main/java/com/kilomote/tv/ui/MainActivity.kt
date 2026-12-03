@@ -26,6 +26,7 @@ import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ScrollView
+import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -85,6 +86,7 @@ class MainActivity : Activity() {
     private lateinit var padNavIcon: ImageView
     private lateinit var padNavLabel: TextView
     private lateinit var padNavPill: LinearLayout
+    private lateinit var bottomTabs: List<TextView>
     private lateinit var bottomToolsGrid: View
     private lateinit var bottomMediaRow: View
     private lateinit var bottomColorRow: View
@@ -203,18 +205,25 @@ class MainActivity : Activity() {
         statusLine.addView(tvStatusText)
         deviceText.addView(statusLine)
         tvChip.addView(deviceText)
-        val gearBtn = ImageView(this).apply {
-            contentDescription = "Settings"
-            setImageResource(R.drawable.ic_settings); imageTintList = ColorStateList.valueOf(p.ink)
-            val pad = dp(this@MainActivity, 10)
-            setPadding(pad, pad, pad, pad)
-            background = KiloMoteTheme.circleSurface(p.surface, p.border)
-            layoutParams = LinearLayout.LayoutParams(dp(context, 48), dp(context, 48)).apply { marginStart = dp(context, 8) }
-            enableExpressivePress()
-            setOnClickListener { KiloMoteTheme.haptic(it); startActivity(Intent(this@MainActivity, SettingsActivity::class.java)) }
-        }
-        topBar.addView(tvChip)
-        topBar.addView(gearBtn)
+        fun headerKey(icon: Int, label: String, fill: Int, tint: Int, action: () -> Unit) =
+            ImageButton(this).apply {
+                contentDescription = label
+                setImageResource(icon)
+                imageTintList = ColorStateList.valueOf(tint)
+                val inset = dp(context, 12)
+                setPadding(inset, inset, inset, inset)
+                background = KiloMoteTheme.circleSurface(fill, p.border)
+                layoutParams = LinearLayout.LayoutParams(dp(context, 48), dp(context, 48))
+                enableExpressivePress()
+                setOnClickListener { KiloMoteTheme.haptic(it); action() }
+            }
+        addGaps(topBar, dp(this, 8),
+            headerKey(R.drawable.ic_power, "Power", 0xFFB42831.toInt(), Color.WHITE) { onPowerTap() },
+            tvChip,
+            headerKey(R.drawable.ic_settings, "App settings", p.surface, p.ink) {
+                startActivity(Intent(this, SettingsActivity::class.java))
+            }
+        )
         mainCol.addView(topBar)
 
         // ── 2. App Launcher Strip (top, compact) ─────────────────────────────
@@ -223,13 +232,17 @@ class MainActivity : Activity() {
         for (rowStart in 0 until shortcutCount step 4) {
             val appRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 40)).apply {
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                     topMargin = dp(this@MainActivity, 8)
                 }
             }
             for (index in rowStart until minOf(rowStart + 4, shortcutCount)) {
                 val sc = shortcuts[index]
                 val btn = textPill(sc.label, p.surfaceHigh, p.ink, p, 1f, 12.5f) { Thread { client.launchApp(sc.id) }.start() }.apply {
+                    minimumHeight = dp(context, 48)
+                    (layoutParams as LinearLayout.LayoutParams).height = LinearLayout.LayoutParams.WRAP_CONTENT
+                    maxLines = 2
+                    ellipsize = android.text.TextUtils.TruncateAt.END
                     if (index > rowStart) (layoutParams as LinearLayout.LayoutParams).marginStart = dp(this@MainActivity, 6)
                 }
                 appRow.addView(btn)
@@ -276,28 +289,27 @@ class MainActivity : Activity() {
         centerRow.addView(volPill); centerRow.addView(centerStage); centerRow.addView(rightPill)
         mainCol.addView(centerRow)
 
-        // ── 4. Thumb-Zone Hero Strip: Power, Screen, Input, Mute ─────────────
+        // TV controls sit below the navigation keys.
         val heroStrip = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 56)).apply {
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                 bottomMargin = dp(this@MainActivity, 8)
             }
         }
         addGaps(
             heroStrip, dp(this, 4),
-            iconLabelPill(R.drawable.ic_power, "Power", p.danger, 1.1f, keySurface(p.surface, p)) { onPowerTap() },
+            iconLabelPill(R.drawable.ic_menu, "TV settings", p.ink, 1f, keySurface(p.surface, p)) { sendKey("MENU") },
             iconLabelPill(R.drawable.ic_screen_off, "Screen", p.ink, 1f, keySurface(p.surface, p)) {
                 Thread { if (screenOff) client.turnOnScreen() else client.turnOffScreen(); screenOff = !screenOff }.start()
             },
             iconLabelPill(R.drawable.ic_input, "Input", p.ink, 1f, keySurface(p.surface, p)) { showInputPicker() },
             iconLabelPill(R.drawable.ic_mute, "Mute", p.ink, 1f, keySurface(p.surface, p)) { sendKey("MUTE") }
         )
-        mainCol.addView(heroStrip)
 
         // ── 5. Thumb-Zone Navigation Dock: Back, Home, Pad, Type ─────────────
         val navDock = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 58)).apply {
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                 bottomMargin = dp(this@MainActivity, 8)
             }
         }
@@ -315,15 +327,16 @@ class MainActivity : Activity() {
             iconLabelPill(R.drawable.ic_keyboard, "Type", p.ink, 1f, keySurface(p.surfaceHigh, p)) { showKeyboardDialog() }
         )
         mainCol.addView(navDock)
+        mainCol.addView(heroStrip)
         syncCenterStage(p)
 
         // ── 6. Bigger Visible 4x2 Tools Grid / Media / Colors ────────────────
         val toolsStage = FrameLayout(this).apply {
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 98))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 48)).apply { topMargin = dp(context, 6) }
         }
         fun toolRow(vararg items: Pair<String, () -> Unit>) = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 46))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 48))
             items.forEachIndexed { idx, (label, action) ->
                 val btn = TextView(this@MainActivity).apply {
                     text = label; textSize = 13f; typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
@@ -338,31 +351,39 @@ class MainActivity : Activity() {
                 addView(btn)
             }
         }
-        bottomToolsGrid = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(toolRow(
-                "123" to { numpadOpen = !numpadOpen; syncCenterStage(p) },
-                "TV Settings" to { sendKey("MENU") },
-                "Media" to { toggleBottomMode(1) },
-                "Colors" to { toggleBottomMode(2) }
-            ).apply { (layoutParams as LinearLayout.LayoutParams).bottomMargin = dp(this@MainActivity, 6) })
-            addView(toolRow(
-                "Picture" to { showModes(WebOsClient.Mode.PICTURE) },
-                "Sound" to { showModes(WebOsClient.Mode.SOUND) },
-                "Audio" to { openTvSettings("sound", "Choose Sound Out in the TV’s Sound settings") },
-                "Msg TV" to { showTvMessageDialog() }
-            ))
-        }
+        val selectors = toolRow(
+            "123" to { numpadOpen = !numpadOpen; syncCenterStage(p) },
+            "Tools" to { selectBottomMode(0, p) },
+            "Media" to { selectBottomMode(1, p) },
+            "Colors" to { selectBottomMode(2, p) }
+        )
+        bottomTabs = (1..3).map { selectors.getChildAt(it) as TextView }
+        mainCol.addView(selectors)
+        bottomToolsGrid = toolRow(
+            "Picture" to { showModes(WebOsClient.Mode.PICTURE) },
+            "Sound" to { showModes(WebOsClient.Mode.SOUND) },
+            "Audio" to { openTvSettings("sound", "Choose Sound Out in the TV’s Sound settings") },
+            "Msg TV" to { showTvMessageDialog() }
+        )
+        fun transportKey(icon: Int, label: String, command: String, primary: Boolean = false) =
+            ImageButton(this).apply {
+                contentDescription = label
+                setImageResource(icon)
+                imageTintList = ColorStateList.valueOf(if (primary) p.onAccent else p.ink)
+                background = keySurface(if (primary) p.accent else p.surfaceHigh, p)
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
+                enableExpressivePress()
+                setOnClickListener { KiloMoteTheme.haptic(it); sendKey(command) }
+            }
         bottomMediaRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; visibility = View.GONE
             layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 48), Gravity.CENTER)
             addGaps(
                 this, dp(this@MainActivity, 6),
-                textPill("⏪", p.surfaceHigh, p.ink, p, 1f, 14f) { sendKey("REWIND") },
-                textPill("▶ Play", p.accent, p.onAccent, p, 1.3f, 13f) { sendKey("PLAY") },
-                textPill("⏸", p.surfaceHigh, p.ink, p, 1f, 14f) { sendKey("PAUSE") },
-                textPill("⏩", p.surfaceHigh, p.ink, p, 1f, 14f) { sendKey("FASTFORWARD") },
-                textPill("✕", p.surface, p.inkMuted, p, 0.7f, 13f) { toggleBottomMode(0) }
+                transportKey(android.R.drawable.ic_media_rew, "Rewind", "REWIND"),
+                transportKey(android.R.drawable.ic_media_play, "Play", "PLAY", primary = true),
+                transportKey(android.R.drawable.ic_media_pause, "Pause", "PAUSE"),
+                transportKey(android.R.drawable.ic_media_ff, "Fast forward", "FASTFORWARD")
             )
         }
         bottomColorRow = LinearLayout(this).apply {
@@ -370,14 +391,14 @@ class MainActivity : Activity() {
             layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(this@MainActivity, 48), Gravity.CENTER)
             addGaps(
                 this, dp(this@MainActivity, 6),
-                textPill("RED", 0xFFD32F2F.toInt(), Color.WHITE, p, 1f, 12.5f) { sendKey("RED") },
-                textPill("GRN", 0xFF388E3C.toInt(), Color.WHITE, p, 1f, 12.5f) { sendKey("GREEN") },
-                textPill("YLW", 0xFFFBC02D.toInt(), Color.BLACK, p, 1f, 12.5f) { sendKey("YELLOW") },
-                textPill("BLU", 0xFF1976D2.toInt(), Color.WHITE, p, 1f, 12.5f) { sendKey("BLUE") },
-                textPill("✕", p.surface, p.inkMuted, p, 0.7f, 13f) { toggleBottomMode(0) }
+                textPill("●", 0xFFD32F2F.toInt(), Color.WHITE, p, 1f, 12.5f) { sendKey("RED") }.apply { contentDescription = "Red" },
+                textPill("● ●", 0xFF206B45.toInt(), Color.WHITE, p, 1f, 12.5f) { sendKey("GREEN") }.apply { contentDescription = "Green" },
+                textPill("∴", 0xFFFBC02D.toInt(), Color.BLACK, p, 1f, 23f) { sendKey("YELLOW") }.apply { contentDescription = "Yellow" },
+                textPill("∷", 0xFF1976D2.toInt(), Color.WHITE, p, 1f, 23f) { sendKey("BLUE") }.apply { contentDescription = "Blue" }
             )
         }
         toolsStage.addView(bottomToolsGrid); toolsStage.addView(bottomMediaRow); toolsStage.addView(bottomColorRow)
+        selectBottomMode(bottomMode, p)
         mainCol.addView(toolsStage)
 
         setContentView(ScrollView(this).apply {
@@ -406,8 +427,13 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun toggleBottomMode(target: Int) {
-        bottomMode = if (bottomMode == target) 0 else target
+    private fun selectBottomMode(target: Int, p: Palette) {
+        bottomMode = target
+        bottomTabs.forEachIndexed { index, tab ->
+            tab.isSelected = index == target
+            tab.background = keySurface(if (tab.isSelected) p.accent else p.bg, p)
+            tab.setTextColor(if (tab.isSelected) p.onAccent else p.inkMuted)
+        }
         bottomToolsGrid.visibility = if (bottomMode == 0) View.VISIBLE else View.GONE
         bottomMediaRow.visibility = if (bottomMode == 1) View.VISIBLE else View.GONE
         bottomColorRow.visibility = if (bottomMode == 2) View.VISIBLE else View.GONE
@@ -611,7 +637,9 @@ class MainActivity : Activity() {
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
             background = bgDrawable
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, weight)
+            minimumHeight = dp(context, 56)
+            setPadding(0, dp(context, 6), 0, dp(context, 6))
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, weight)
             enableExpressivePress()
             setOnClickListener { KiloMoteTheme.haptic(it); onTap() }
             addView(ImageView(this@MainActivity).apply {
