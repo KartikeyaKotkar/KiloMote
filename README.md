@@ -2,7 +2,7 @@
   <img src="docs/kilomote-logo.svg" alt="" width="72" height="72">
 </p>
 <h1 align="center">KiloMote: Remote for LG TV</h1>
-<p align="center">A 75 KiB Android remote for LG webOS TVs. Pair over Wi-Fi and control your TV from your phone.</p>
+<p align="center">A 77 KiB Android remote for LG webOS TVs. Pair over Wi-Fi and control your TV from your phone.</p>
 <p align="center"><a href="#pair-your-tv">Pair your TV</a> · <a href="#controls">Controls</a> · <a href="#build-and-test">Build and test</a></p>
 
 <p align="center">
@@ -32,7 +32,7 @@ For a second TV, open **Settings → Saved TVs → Add a TV**. Tap the TV name a
 
 - **Navigate.** Hold a direction to repeat, press **OK** to select, or choose **Pad** to swipe and tap. **123** opens the number pad.
 - **Adjust volume and brightness.** Use your phone’s volume keys, or tap or drag the sliders. A dash means the TV hasn’t reported a level. Settings can replace brightness with channel buttons.
-- **Change picture or sound.** **Picture**, **Sound**, and **Audio** open settings on the TV. Use the remote’s D-pad to select a picture mode, sound profile, or output available on your model.
+- **Change picture or sound.** Tap **Picture** or **Sound** to request the current input’s available modes. If your TV shares the list, tap a mode to apply it from your phone. **TV settings** provides a fallback, and **Audio** opens the TV’s sound output controls.
 - **Launch apps and enter text.** Pin up to eight installed TV apps in Settings. Use **Type** for a focused text field, **Msg TV** for an on-screen message, or Android’s share menu to send a link.
 - **Control power.** Use the remote, a home-screen widget, or the Quick Settings tile. Wake-on-LAN requires a TV that supports network wake and its MAC address under **Settings → Saved TVs**. Widgets also support screen-off and app shortcuts.
 
