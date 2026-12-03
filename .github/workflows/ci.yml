@@ -30,6 +30,9 @@ jobs:
           if [[ -n "$KEYSTORE_BASE64" ]]; then
             printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
             echo "KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "::error::Configure the release signing secrets before publishing a tag."
+            exit 1
           fi
 
       - name: Run unit tests & build release APK/AAB
@@ -39,7 +42,8 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: ./gradlew testDebugUnitTest assembleRelease bundleRelease
 
-      - name: Upload build artifacts
+      - name: Upload signed build artifacts
+        if: env.KEYSTORE_PATH != ''
         uses: actions/upload-artifact@v4
         with:
           name: kilomote-release

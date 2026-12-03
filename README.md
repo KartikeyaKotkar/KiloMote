@@ -48,6 +48,6 @@ Install JDK 17 or later and Android SDK Platform 36. From the repository root, r
 
 The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. To install it on a USB-connected device with debugging enabled, run `./gradlew installDebug`.
 
-For a release APK and Android App Bundle, run `./gradlew assembleRelease bundleRelease`. Set `KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, and `KEY_PASSWORD` to use your release key. With `KEYSTORE_PATH` unset, Gradle uses the debug key.
+For a release APK and Android App Bundle, run `./gradlew assembleRelease bundleRelease`. Set `KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, and `KEY_PASSWORD` to use your release key. Without signing credentials, release builds produce unsigned artifacts. Google Play requires an AAB signed with the app’s upload key.
 
 The main branch uses Android platform views and a Kotlin WebSocket client. [UI](app/src/main/java/com/kilomote/tv/ui) · [Networking](app/src/main/java/com/kilomote/tv/net) · [Protocol tests](app/src/test/java/com/kilomote/tv/net) · [CI workflow](.github/workflows/ci.yml) · [Compose branch](../../tree/compose-m3)
